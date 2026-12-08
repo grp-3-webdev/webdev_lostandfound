@@ -1575,6 +1575,10 @@ summary:focus-visible,
   grid-template-columns: 1.8fr 1fr auto;
 }
 
+.table-filters-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .table-meta-bar {
   display: flex;
   align-items: center;

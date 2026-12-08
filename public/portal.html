@@ -777,7 +777,7 @@
             <span class="staff-nav-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-shield"/></svg><span>Staff Accounts</span></span>
           </button>
           <button id="staff-tab-btn-settings" class="staff-nav-btn" role="tab" aria-selected="false" aria-controls="staff-tab-settings" data-staff-tab="settings" data-roles="super_admin" type="button">
-            <span class="staff-nav-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-settings"/></svg><span>System Health</span></span>
+            <span class="staff-nav-label"><svg class="icon icon-sm" aria-hidden="true"><use href="#icon-settings"/></svg><span>Settings</span></span>
           </button>
         </div>
 
@@ -919,8 +919,20 @@
             </div>
           </div>
           <h2 class="sub-section-heading">Pending Registration Queue</h2>
+          <div class="table-filters table-filters-1">
+            <div class="field">
+              <label for="pending-reg-search">Search Name or Student Number</label>
+              <input id="pending-reg-search" class="input" type="search" placeholder="Filter pending registrations…">
+            </div>
+          </div>
           <div id="pending-regs-container" class="section-spacer" aria-live="polite"></div>
           <h2 class="sub-section-heading">All Student Accounts</h2>
+          <div class="table-filters table-filters-1">
+            <div class="field">
+              <label for="all-users-search">Search Name or Student Number</label>
+              <input id="all-users-search" class="input" type="search" placeholder="Filter student accounts…">
+            </div>
+          </div>
           <div id="all-users-container" aria-live="polite"></div>
         </section>
 
@@ -967,14 +979,68 @@
           <div id="admins-list-container" class="form-shell"></div>
         </section>
 
-        <!-- Staff Tab: System Health (super_admin) -->
+        <!-- Staff Tab: Integration Settings (super_admin) -->
         <section id="staff-tab-settings" class="staff-tab-panel hidden" role="tabpanel" aria-labelledby="staff-tab-btn-settings">
           <div class="section-header">
             <div>
-              <h1>System Integration Health</h1>
-              <p>Read-only notification gateway readiness. Provider secrets are managed strictly on the server host.</p>
+              <h1>Integration Settings</h1>
+              <p>Edit the EmailJS and TextBee credentials used for student notifications. Saved values override the server environment.</p>
             </div>
           </div>
+          <form id="integration-settings-form" class="panel form-shell section-spacer" novalidate>
+            <h2 class="panel-heading">EmailJS</h2>
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="setting-emailjs-base-url">Base URL</label>
+                <input id="setting-emailjs-base-url" class="input" data-setting-key="emailjs_base_url" type="url" placeholder="https://api.emailjs.com">
+                <span class="field-hint" data-setting-source="emailjs_base_url"></span>
+              </div>
+              <div class="field">
+                <label for="setting-emailjs-service-id">Service ID</label>
+                <input id="setting-emailjs-service-id" class="input" data-setting-key="emailjs_service_id" type="text">
+                <span class="field-hint" data-setting-source="emailjs_service_id"></span>
+              </div>
+              <div class="field">
+                <label for="setting-emailjs-template-id">Template ID</label>
+                <input id="setting-emailjs-template-id" class="input" data-setting-key="emailjs_template_id" type="text">
+                <span class="field-hint" data-setting-source="emailjs_template_id"></span>
+              </div>
+              <div class="field span-2">
+                <label for="setting-emailjs-public-key">Public Key</label>
+                <div class="password-wrap">
+                  <input id="setting-emailjs-public-key" class="input" data-setting-key="emailjs_public_key" data-secret="true" type="password" autocomplete="new-password" placeholder="Leave blank to keep the saved key">
+                  <button class="password-toggle" type="button" data-toggle-pass="setting-emailjs-public-key" aria-label="Show public key" aria-pressed="false">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-eye"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint" data-setting-source="emailjs_public_key"></span>
+              </div>
+            </div>
+            <h2 class="panel-heading">TextBee</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="setting-textbee-base-url">Base URL</label>
+                <input id="setting-textbee-base-url" class="input" data-setting-key="textbee_base_url" type="url" placeholder="https://api.textbee.dev">
+                <span class="field-hint" data-setting-source="textbee_base_url"></span>
+              </div>
+              <div class="field">
+                <label for="setting-textbee-api-key">API Key</label>
+                <div class="password-wrap">
+                  <input id="setting-textbee-api-key" class="input" data-setting-key="textbee_api_key" data-secret="true" type="password" autocomplete="new-password" placeholder="Leave blank to keep the saved key">
+                  <button class="password-toggle" type="button" data-toggle-pass="setting-textbee-api-key" aria-label="Show API key" aria-pressed="false">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-eye"/></svg>
+                  </button>
+                </div>
+                <span class="field-hint" data-setting-source="textbee_api_key"></span>
+              </div>
+            </div>
+            <p class="field-hint">Secret fields stay masked and are only updated when you type a new value.</p>
+            <div id="settings-alert" class="alert hidden" role="status"></div>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">Save Integration Settings</button>
+            </div>
+          </form>
+          <h2 class="sub-section-heading">Gateway Status</h2>
           <div id="settings-status-summary" class="settings-grid"></div>
         </section>
       </div>

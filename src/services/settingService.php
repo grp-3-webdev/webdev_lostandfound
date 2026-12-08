@@ -31,8 +31,11 @@ class SettingService {
 
         $result = [];
         foreach ($this->publicKeys as $key) {
-            $value = null;
-            if (isset($dbSettings[$key])) {
+            $hasDbValue = isset($dbSettings[$key])
+                && $dbSettings[$key]['settings_val'] !== null
+                && $dbSettings[$key]['settings_val'] !== '';
+
+            if ($hasDbValue) {
                 $value = $dbSettings[$key]['settings_val'];
             } else {
                 $value = $this->getEnvFallback($key);
@@ -42,9 +45,10 @@ class SettingService {
                 'key' => $key,
                 'value' => $this->maskValue($key, $value),
                 'is_set' => $value !== null && $value !== '',
-                'source' => isset($dbSettings[$key]) ? 'database' : ($value !== null && $value !== '' ? 'environment' : 'unset'),
-                'updated_by' => $dbSettings[$key]['updated_by'] ?? null,
-                'updated_at' => $dbSettings[$key]['updated_at'] ?? null
+                'is_secret' => in_array($key, $this->maskKeys, true),
+                'source' => $hasDbValue ? 'database' : ($value !== null && $value !== '' ? 'environment' : 'unset'),
+                'updated_by' => $hasDbValue ? ($dbSettings[$key]['updated_by'] ?? null) : null,
+                'updated_at' => $hasDbValue ? ($dbSettings[$key]['updated_at'] ?? null) : null
             ];
         }
 
@@ -84,8 +88,22 @@ class SettingService {
                 return ['message' => 'Setting values must be strings or null.'];
             }
 
+            if (
+                in_array($key, $this->maskKeys, true) &&
+                is_string($value) &&
+                str_contains($value, '********')
+            ) {
+                http_response_code(400);
+                return ['message' => 'Masked secret values cannot be saved. Enter the full value or leave it blank.'];
+            }
+
             if ($value === '') {
                 $value = null;
+            }
+
+            if ($value === null) {
+                $this->settingRepository->deleteByKey($key);
+                continue;
             }
 
             $this->settingRepository->upsert($key, $value, $adminId);

@@ -1,6 +1,6 @@
 # User roles and access model
 
-PUP-SPOT has a single HTTP entry point with separate public and administrative route families, separate MariaDB/MySQL application connections, and individual application accounts. It uses PHP native sessions for student and administrator authentication.
+BTA-SPOT has a single HTTP entry point with separate public and administrative route families, separate MariaDB/MySQL application connections, and individual application accounts. It uses PHP native sessions for student and administrator authentication.
 
 ## Roles
 
@@ -47,6 +47,7 @@ Lost-report and found-item dates and times cannot be later than the current time
 - Registration review routes (`GET /api/admin/registration-requests` and `PATCH /api/admin/registration-requests/approve/{id}` or `/reject/{id}`), the student list and detail routes, and student ID image streaming are available to `ac_reviewer`, `admin`, and `super_admin`.
 - An `ac_reviewer` can also reach the admin self-profile and logout routes. Every other admin route, including claims, items, reports, settings, administrator management, and dashboard, returns HTTP 403 for that role.
 - Administrator management and settings require `super_admin`.
+- Deleting student accounts and administrator accounts requires `super_admin`. Student deletion cascades to lost reports, claims, evidence, notifications, and stored images. Administrator deletion is blocked for the current account and for the last Super Admin.
 - The admin self-profile update accepts only name and password. It cannot change the account role.
 - The last Super Admin cannot be demoted. An administrator cannot remove their own Super Admin role.
 

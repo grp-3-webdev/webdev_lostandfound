@@ -1,6 +1,6 @@
-# PUP-SPOT: Campus Lost and Found
+# BTA-SPOT: Campus Lost and Found
 
-PUP-SPOT is a campus Lost and Found system. Students register and log in, browse found items, submit lost reports, review potential matches, claim found items with ownership evidence, and receive in-app and provider notifications. Administrators manage items and lost reports, review claims, manage student accounts, and configure notification integrations.
+BTA-SPOT is a campus Lost and Found system. Students register and log in, browse found items, submit lost reports, review potential matches, claim found items with ownership evidence, and receive in-app and provider notifications. Administrators manage items and lost reports, review claims, manage student accounts, and configure notification integrations.
 
 This guide covers local setup. Deeper documentation is under `docs/dba_docs/`.
 
@@ -20,9 +20,9 @@ To enable them, you need:
 1. **TextBee:** a TextBee account, an Android phone running the TextBee gateway app and linked to that account with an active SIM, and the API key from the TextBee dashboard. The phone must be online when an SMS is sent.
 2. **EmailJS:** an EmailJS account, a connected email service, and an email template that uses `{{email}}` for the recipient and `{{body}}` for the message. You also need the service ID, template ID, and public key. If the server calls EmailJS directly, enable non-browser API access in the EmailJS account settings.
 
-The EmailJS template only receives `email` and `body` from PUP-SPOT, so do not depend on other template variables. The message body is plain text with line breaks.
+The EmailJS template only receives `email` and `body` from BTA-SPOT, so do not depend on other template variables. The message body is plain text with line breaks.
 
-Without these, PUP-SPOT still stores in-app notifications and records. Only external email and SMS delivery is skipped.
+Without these, BTA-SPOT still stores in-app notifications and records. Only external email and SMS delivery is skipped.
 
 ## 1. Clone the repository
 
@@ -138,7 +138,7 @@ Title and description matching uses `intfloat/multilingual-e5-small` through the
 
 ```bash
 uv venv --python 3.12 semantic_service/.venv
-uv pip install --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
 semantic_service/.venv/bin/python semantic_service/main.py
 ```
 
@@ -152,15 +152,15 @@ The client already defaults to this address, so set it in `.env` only if the ser
 
 ## 5. Run the application locally
 
-The has one PHP entry point. Run it from the repository root:
+The application has one PHP entry point. Run it from the repository root:
 
 ```bash
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-Open `http://127.0.0.1:8000/app.html` for the student interface.
+Open `http://127.0.0.1:8000/` for the student and staff portal (`portal.html`). The router serves static files, sends `/api/*` to `public/index.php`, and returns the portal shell at `/`.
 
-The same server also serves the administrative API under `/api/admin/`. The entry point selects the controller and database role from the request path: `/api/public/` uses the restricted public role, and `/api/admin/` uses the admin role.
+The same server also serves the administrative API under `/api/admin/`. The entry point selects the controller and database role from the request path: `/api/public/` uses the restricted public role, and `/api/admin/` uses the admin role. Staff sign in through the same portal.
 
 ## 6. Authentication and access model
 
@@ -183,7 +183,7 @@ Admin authentication and role checks are required, and password reset uses singl
 ## 7. Deployment model
 
 - **Single application server:** `public/index.php` is the only API entry point. It routes `/api/public/` requests to `PublicController` with the restricted public database role and `/api/admin/` requests to `AdminController` with the broader admin role.
-- The admin frontend is not part of this repository; the admin API remains available for a separate administrative client.
+- The staff console ships in the same portal (`public/portal.html`); the JavaScript modules load by role, and the admin API remains available for a separate administrative client if needed.
 - The admin API should also be restricted at the network level because it exposes administrative operations and the broader database role.
 
 ## Documentation

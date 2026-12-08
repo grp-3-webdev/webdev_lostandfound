@@ -734,9 +734,7 @@
           : claim.status === "rejected"
             ? `<div class="pickup-callout rejected-callout">
                  <strong>Claim Not Approved</strong>
-                 <div>${claim.rejection_reason
-                   ? `<strong>Staff Note:</strong> ${esc(claim.rejection_reason)}`
-                   : "The submitted ownership details did not sufficiently match the item held on file."}</div>
+                 <div>The submitted ownership details did not sufficiently match the item held on file.</div>
                  <div class="pickup-callout-line">Have additional proof or questions? Visit ${esc(CAMPUS_OFFICE.desk)} (${esc(CAMPUS_OFFICE.hours)}) with your Student ID.</div>
                </div>`
             : "";

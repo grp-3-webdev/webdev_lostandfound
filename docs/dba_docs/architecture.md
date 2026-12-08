@@ -1,16 +1,16 @@
 # System architecture
 
-PUP-SPOT is a native PHP and MariaDB/MySQL application with a single HTTP entry point, `public/index.php`. It serves both the student-facing public API and the administrative API. It does not use a PHP framework, ORM, or build step. Browser HTML, CSS, and JavaScript live under `public/`.
+BTA-SPOT is a native PHP and MariaDB/MySQL application with a single HTTP entry point, `public/index.php`. It serves both the student-facing public API and the administrative API. It does not use a PHP framework, ORM, or build step. Browser HTML, CSS, and JavaScript live under `public/`.
 
 ## High-level structure
 
 ~~~text
 Browser
-  |-- Public UI: public/app.html + public/js + public/css
+  |-- Portal UI: public/portal.html + public/js/bta-*.js + public/css/bta-spot.css
   |       |-- /api/public/...
   |       |-- public/index.php -> PublicController -> public database role
   |
-  |-- Admin API clients
+  |-- Staff console (same portal, role-gated)
           |-- /api/admin/...
           |-- public/index.php -> AdminController -> admin database role
 
@@ -135,7 +135,7 @@ In-app notifications are written for registration approval or rejection, lost-re
 
 `AccountReviewService` coordinates registration decisions. Approval and rejection only work while the account is `pending`; the repository guards the update so a second reviewer cannot overwrite an earlier decision.
 
-TextBee and EmailJS clients read settings from the database first and fall back to `.env`. The supported setting keys are:
+TextBee and EmailJS clients read settings from the database first and fall back to `.env`. Super Admins can edit these values in the staff Settings tab; non-secret fields are prefilled from the current source, while secret fields stay blank and are only overwritten when a new value is entered. The supported setting keys are:
 
 - `textbee_api_key`
 - `textbee_base_url`

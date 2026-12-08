@@ -165,6 +165,7 @@ Every admin route requires an administrator session except `POST /api/admin/auth
 | GET | `/api/admin/admins` | Admin, Super Admin | List administrators |
 | POST | `/api/admin/admins/add` | Super Admin | Create an administrator with role `admin`, `ac_reviewer`, or `super_admin` |
 | PATCH | `/api/admin/admins/update/{id}` | Super Admin | Update name, password, or role |
+| DELETE | `/api/admin/admins/{id}` | Super Admin | Delete an administrator; blocks self-deletion and removing the last Super Admin |
 | GET | `/api/admin/settings` | Super Admin | List integration settings with masked secrets |
 | PATCH | `/api/admin/settings` | Super Admin | Update integration settings |
 | GET | `/api/admin/registration-requests` | Reviewer, Admin, Super Admin | List student registrations with `pending` status |
@@ -172,6 +173,7 @@ Every admin route requires an administrator session except `POST /api/admin/auth
 | PATCH | `/api/admin/registration-requests/reject/{userId}` | Reviewer, Admin, Super Admin | Reject a pending registration |
 | GET | `/api/admin/users` | Reviewer, Admin, Super Admin | List student accounts |
 | GET | `/api/admin/users/{id}` | Reviewer, Admin, Super Admin | Retrieve a student, registration status, review metadata, and student ID image |
+| DELETE | `/api/admin/users/{id}` | Super Admin | Delete a student account and its related records and stored images |
 | GET | `/api/admin/student-ids/images/{imageId}` | Reviewer, Admin, Super Admin | Stream a student ID image |
 | GET | `/api/admin/items` | Admin | List all found items |
 | GET | `/api/admin/items/{id}` | Admin | Retrieve one item |
@@ -197,6 +199,7 @@ Every admin route requires an administrator session except `POST /api/admin/auth
 | GET | `/api/admin/locations/{id}` | Admin | Retrieve one location |
 | GET | `/api/admin/sms/stats` | Admin | TextBee gateway statistics |
 | GET | `/api/admin/sms/devices` | Admin | TextBee gateway devices |
+| GET | `/api/admin/system-health` | Super Admin | Email, SMS, and semantic service status |
 | GET | `/api/admin/test` | Admin | Basic admin API response check |
 
 ### Admin authentication
@@ -248,7 +251,7 @@ A rejected student can submit `/api/public/auth/register` again with the same st
 
 ### Settings
 
-`GET /api/admin/settings` returns entries with `key`, masked `value`, `is_set`, `source` (`database`, `environment`, or `unset`), `updated_by`, and `updated_at`. Supported keys:
+`GET /api/admin/settings` returns entries with `key`, masked `value`, `is_set`, `is_secret`, `source` (`database`, `environment`, or `unset`), `updated_by`, and `updated_at`. Supported keys:
 
 - `textbee_api_key`
 - `textbee_base_url`

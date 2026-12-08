@@ -1,6 +1,6 @@
-# Database schema (PUP-SPOT)
+# Database schema (BTA-SPOT)
 
-This file summarizes the current MariaDB/MySQL schema used by PUP-SPOT. The authoritative SQL is [`sql/lostandfounddb_script.sql`](../sql/lostandfounddb_script.sql).
+This file summarizes the current MariaDB/MySQL schema used by BTA-SPOT. The authoritative SQL is [`sql/lostandfounddb_script.sql`](../sql/lostandfounddb_script.sql).
 
 ## Overview
 

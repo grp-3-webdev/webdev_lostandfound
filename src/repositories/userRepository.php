@@ -214,4 +214,41 @@ class UserRepository {
         $stmt->execute(['userId' => $userId]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
+
+    public function getStorageKeysForUser(int $userId): array {
+        $stmt = $this->connection->prepare(
+            'SELECT storage_key FROM student_id_images WHERE user_id = :userId1
+            UNION
+            SELECT lost_report_images.storage_key
+            FROM lost_report_images
+            INNER JOIN lost_reports ON lost_report_images.report_id = lost_reports.lost_report_id
+            WHERE lost_reports.user_id = :userId2
+            UNION
+            SELECT claim_images.storage_key
+            FROM claim_images
+            INNER JOIN claims ON claim_images.claim_id = claims.claim_id
+            WHERE claims.user_id = :userId3
+            UNION
+            SELECT claim_evidence_images.storage_key
+            FROM claim_evidence_images
+            INNER JOIN claim_evidence ON claim_evidence_images.evidence_id = claim_evidence.evidence_id
+            INNER JOIN claims ON claim_evidence.claim_id = claims.claim_id
+            WHERE claims.user_id = :userId4'
+        );
+        $stmt->execute([
+            'userId1' => $userId,
+            'userId2' => $userId,
+            'userId3' => $userId,
+            'userId4' => $userId,
+        ]);
+
+        return $stmt->fetchAll(PDO::FETCH_COLUMN);
+    }
+
+    public function delete(int $userId): bool {
+        $stmt = $this->connection->prepare('DELETE FROM users WHERE user_id = :userId');
+        $stmt->execute(['userId' => $userId]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

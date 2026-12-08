@@ -98,4 +98,11 @@ class AdminRepository {
 
         return $stmt->execute([...$data, 'adminId' => $adminId]);
     }
+
+    public function delete(int $adminId): bool {
+        $stmt = $this->connection->prepare('DELETE FROM admins WHERE admin_id = :adminId');
+        $stmt->execute(['adminId' => $adminId]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

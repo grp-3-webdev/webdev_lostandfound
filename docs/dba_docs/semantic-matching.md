@@ -1,6 +1,6 @@
 # Semantic matching
 
-This page explains how potential-match scoring works in PUP-SPOT: why a separate service exists, how a pair travels from PHP to the model and back, how the final number is calculated, and how to operate it.
+This page explains how potential-match scoring works in BTA-SPOT: why a separate service exists, how a pair travels from PHP to the model and back, how the final number is calculated, and how to operate it.
 
 The short version: PHP owns matching rules, thresholds, storage, and notifications. A required local Python service owns the sentence embeddings. If that service is unavailable, matching writes fail with HTTP 503 and roll back instead of substituting a different algorithm.
 
@@ -264,7 +264,7 @@ Install once:
 
 ```bash
 uv venv --python 3.12 semantic_service/.venv
-uv pip install --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
 ```
 
 Start it next to the PHP server:
@@ -277,7 +277,7 @@ In deployment, run it under a process manager. A minimal systemd unit looks like
 
 ```ini
 [Unit]
-Description=PUP-SPOT semantic matching service
+Description=BTA-SPOT semantic matching service
 After=network.target
 
 [Service]

@@ -1,6 +1,6 @@
-# PUP-SPOT project documentation
+# BTA-SPOT project documentation
 
-This folder documents the current PUP-SPOT campus Lost and Found system, reviewed against the working tree on December 5, 2026. The application is a PHP and MariaDB project with a single API entry point, public and admin route families, student and administrator authentication, and a local semantic matching service.
+This folder documents the current BTA-SPOT campus Lost and Found system, reviewed against the working tree on December 5, 2026. The application is a PHP and MariaDB project with a single API entry point, public and admin route families, student and administrator authentication, and a local semantic matching service.
 
 ## Documentation map
 

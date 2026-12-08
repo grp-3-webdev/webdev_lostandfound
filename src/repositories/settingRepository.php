@@ -42,4 +42,11 @@ class SettingRepository {
             'adminId' => $adminId
         ]);
     }
+
+    public function deleteByKey(string $key): bool {
+        $stmt = $this->connection->prepare('DELETE FROM settings WHERE settings_key = :key');
+        $stmt->execute(['key' => $key]);
+
+        return $stmt->rowCount() > 0;
+    }
 }

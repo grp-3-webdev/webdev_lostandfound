@@ -1,7 +1,7 @@
-# PUP-SPOT — Lost & Found Design Brief
+# BTA-SPOT — Lost & Found Design Brief
 
 ## About the system
-PUP-SPOT is a campus Lost & Found app. Students report items they have lost, browse items that have been found, and claim found items by proving ownership. Administrators review those claims and approve or reject them. Student registrations are reviewed before the account can be used.
+BTA-SPOT is a campus Lost & Found app. Students report items they have lost, browse items that have been found, and claim found items by proving ownership. Administrators review those claims and approve or reject them. Student registrations are reviewed before the account can be used.
 
 ## Who uses it
 - **Students** — register, wait for account approval, log in, manage their profile, submit lost reports, submit claims, and check notifications.

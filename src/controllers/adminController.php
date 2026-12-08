@@ -127,6 +127,20 @@ class AdminController {
             return;
         }
 
+        if ($method === 'DELETE' && preg_match('#^/api/admin/admins/([0-9]+)$#', $path, $adminRoute)) {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+
+            echo json_encode($this->adminService->deleteAdmin(
+                (int) $adminRoute[1],
+                (int) SessionUtils::currentAdminId()
+            ));
+            return;
+        }
+
 
         // Settings endpoints-------------------------------------
         if ($method === 'GET' && $path === '/api/admin/settings') {
@@ -154,6 +168,17 @@ class AdminController {
                 is_array($settings) ? $settings : [],
                 SessionUtils::currentAdminId()
             ));
+            return;
+        }
+
+        if ($method === 'GET' && $path === '/api/admin/system-health') {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+
+            echo json_encode($this->getSystemHealth());
             return;
         }
 
@@ -194,6 +219,17 @@ class AdminController {
 
         if ($method === 'GET' && preg_match('#^/api/admin/users/([0-9]+)$#', $path, $userRoute)) {
             echo json_encode($this->userService->getUserWithStudentId((int) $userRoute[1]));
+            return;
+        }
+
+        if ($method === 'DELETE' && preg_match('#^/api/admin/users/([0-9]+)$#', $path, $userRoute)) {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+
+            echo json_encode($this->userService->deleteUser((int) $userRoute[1]));
             return;
         }
 
@@ -387,6 +423,83 @@ class AdminController {
 
         return $method === 'PATCH'
             && preg_match('#^/api/admin/registration-requests/(approve|reject)/[0-9]+$#', $path);
+    }
+
+    private function getSystemHealth(): array {
+        return [
+            'email' => $this->getIntegrationHealth(
+                'Email notifications',
+                ['emailjs_base_url', 'emailjs_service_id', 'emailjs_template_id', 'emailjs_public_key'],
+                'EmailJS'
+            ),
+            'sms' => $this->getIntegrationHealth(
+                'SMS notifications',
+                ['textbee_api_key', 'textbee_base_url'],
+                'TextBee'
+            ),
+            'semantic' => $this->getSemanticHealth(),
+        ];
+    }
+
+    private function getIntegrationHealth(string $name, array $keys, string $provider): array {
+        $values = [];
+        foreach ($keys as $key) {
+            $values[$key] = $this->settingService->getSettingValue($key);
+        }
+
+        $missing = array_filter($values, static fn($value) => $value === null || trim($value) === '');
+        $placeholders = array_filter($values, static fn($value) => $value !== null && stripos($value, 'your_') !== false);
+
+        if (count($missing) === count($keys)) {
+            return [
+                'name' => $name,
+                'status' => 'unconfigured',
+                'summary' => "$provider is not configured yet. Add the required credentials in Settings.",
+            ];
+        }
+
+        if ($placeholders !== []) {
+            return [
+                'name' => $name,
+                'status' => 'placeholder',
+                'summary' => "$provider is using placeholder credentials. Replace them in Settings before sending.",
+            ];
+        }
+
+        if ($missing !== []) {
+            return [
+                'name' => $name,
+                'status' => 'degraded',
+                'summary' => "$provider is partially configured. Missing: " . implode(', ', array_keys($missing)) . '.',
+            ];
+        }
+
+        return [
+            'name' => $name,
+            'status' => 'configured',
+            'summary' => "$provider credentials are configured.",
+        ];
+    }
+
+    private function getSemanticHealth(): array {
+        $client = new SemanticMatchClient($this->connection);
+        $health = $client->getHealth();
+
+        if (!$health || ($health['status'] ?? null) !== 'ok') {
+            return [
+                'name' => 'Semantic matching',
+                'status' => 'unavailable',
+                'summary' => 'Semantic matching service is offline. Writes that trigger matching will return 503.',
+            ];
+        }
+
+        return [
+            'name' => 'Semantic matching',
+            'status' => 'running',
+            'model' => $health['model'] ?? null,
+            'dimensions' => $health['dimensions'] ?? null,
+            'summary' => 'Semantic matching service is online.',
+        ];
     }
 
     private function sendImage(string $entityType, int $imageId): void {

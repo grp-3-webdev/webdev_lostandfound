@@ -73,7 +73,7 @@ The semantic matching service is required for potential-match detection. Create 
 
 ~~~bash
 uv venv --python 3.12 semantic_service/.venv
-uv pip install --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
 semantic_service/.venv/bin/python semantic_service/main.py
 ~~~
 
@@ -92,10 +92,10 @@ Never commit `.env`, provider keys, real passwords, uploaded personal data, or d
 Run one PHP server from the repository root:
 
 ~~~bash
-php -S 127.0.0.1:8000 -t public
+php -S 127.0.0.1:8000 -t public public/router.php
 ~~~
 
-Open `http://127.0.0.1:8000/app.html` for the student interface. The same server serves both API families: `/api/public/` uses the restricted public database role, and `/api/admin/` uses the admin database role. `public/index.php` selects the matching controller from the path.
+Open `http://127.0.0.1:8000/` for the unified portal (`public/portal.html`), which handles both students and staff. The same server serves both API families: `/api/public/` uses the restricted public database role, and `/api/admin/` uses the admin database role. `public/index.php` selects the matching controller from the path, and `public/router.php` serves the portal shell and static assets.
 
 Stop the server with Ctrl+C. The command binds to localhost and is suitable for local development.
 

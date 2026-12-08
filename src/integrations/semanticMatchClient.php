@@ -40,8 +40,17 @@ class SemanticMatchClient {
     }
 
     public function isHealthy(): bool {
+        $health = $this->getHealth();
+        return is_array($health) && ($health['status'] ?? null) === 'ok';
+    }
+
+    /**
+     * Return the decoded /health payload, or null when the service is
+     * disabled or unreachable.
+     */
+    public function getHealth(): ?array {
         if (!$this->isEnabled()) {
-            return false;
+            return null;
         }
 
         $ch = curl_init($this->baseUrl . '/health');
@@ -61,11 +70,11 @@ class SemanticMatchClient {
                 $httpCode,
                 $error !== '' ? $error : 'none'
             ));
-            return false;
+            return null;
         }
 
         $data = json_decode($response, true);
-        return is_array($data) && ($data['status'] ?? null) === 'ok';
+        return is_array($data) ? $data : null;
     }
 
     /**

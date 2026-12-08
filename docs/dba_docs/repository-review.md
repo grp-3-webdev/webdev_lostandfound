@@ -8,7 +8,7 @@ The repository now contains a fresh seventeen-table MariaDB schema and a backend
 
 The root README documents the database scripts, bootstrap administrator, database roles, environment settings, and the single local server:
 
-- API: `php -S 127.0.0.1:8000 -t public`
+- App and API: `php -S 127.0.0.1:8000 -t public public/router.php`
 
 ## Important implementation findings
 

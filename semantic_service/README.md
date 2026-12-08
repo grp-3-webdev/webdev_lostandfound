@@ -17,7 +17,7 @@ Create the virtual environment and install the CPU-only dependencies:
 
 ```bash
 uv venv --python 3.12 semantic_service/.venv
-uv pip install --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
 ```
 
 Pre-download the model (optional, the service also does this on first start):

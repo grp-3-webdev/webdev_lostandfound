@@ -222,6 +222,36 @@ class UserService {
         return $user;
     }
 
+    public function deleteUser(int $userId): array {
+        $user = $this->userRepository->getById($userId);
+        $failure = RequestUtils::handleFindFailure($user);
+
+        if ($failure) return $failure;
+
+        $storageKeys = $this->userRepository->getStorageKeysForUser($userId);
+
+        try {
+            $deleted = $this->userRepository->delete($userId);
+        } catch (Throwable $error) {
+            error_log('Student account deletion failed: ' . $error->getMessage());
+            http_response_code(500);
+            return ['message' => 'Failed to delete the student account.'];
+        }
+
+        if (!$deleted) {
+            http_response_code(500);
+            return ['message' => 'Failed to delete the student account.'];
+        }
+
+        try {
+            $this->imageService->deleteStoredFiles($storageKeys);
+        } catch (Throwable $error) {
+            error_log('Student image cleanup failed after account deletion: ' . $error->getMessage());
+        }
+
+        return ['message' => 'Student account and related records deleted successfully.'];
+    }
+
     public function updateProfile(int $userId, array $data): array {
         $user = $this->userRepository->getById($userId);
         if (!$user) {

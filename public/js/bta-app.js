@@ -36,8 +36,8 @@
 
   async function probeStaffAvailabilityAndSession() {
     try {
-      const csrfRes = await fetch(`${window.location.origin}/api/admin/auth/csrf`, { credentials: "same-origin" });
-      if (csrfRes.status === 404) {
+      const meRes = await fetch(`${window.location.origin}/api/admin/auth/me`, { credentials: "same-origin" });
+      if (meRes.status === 404) {
         staffAvailable = false;
         return { available: false, admin: null };
       }
@@ -48,10 +48,6 @@
     }
 
     try {
-      const meRes = await fetch(`${window.location.origin}/api/admin/auth/me`, { credentials: "same-origin" });
-      if (!meRes.ok) {
-        return { available: true, admin: null };
-      }
       const me = await meRes.json().catch(() => null);
       return { available: true, admin: me && me.admin_id ? me : null };
     } catch {

@@ -38,6 +38,9 @@
     allItems: [],
     allClaims: [],
     allReports: [],
+    pendingRegistrations: [],
+    allUsers: [],
+    settingsSnapshot: {},
     activeTab: "dashboard",
     editorItemImages: [],
     newItemFiles: [],
@@ -51,6 +54,9 @@
     state.allItems = [];
     state.allClaims = [];
     state.allReports = [];
+    state.pendingRegistrations = [];
+    state.allUsers = [];
+    state.settingsSnapshot = {};
     state.activeTab = "dashboard";
     state.editorItemImages = [];
     state.newItemFiles = [];
@@ -500,14 +506,14 @@
           })}`
         : "";
 
-      const rejectionBannerHtml = claim.status === "rejected" && claim.rejection_reason
-        ? `<div class="pickup-callout rejected-callout"><strong>Recorded Rejection Reason</strong><div>${esc(claim.rejection_reason)}</div></div>`
-        : "";
+      // Rejection note banner is disabled until the backend stores a rejection reason.
+      // const rejectionBannerHtml = claim.status === "rejected" && claim.rejection_reason
+      //   ? `<div class="pickup-callout rejected-callout"><strong>Recorded Rejection Reason</strong><div>${esc(claim.rejection_reason)}</div></div>`
+      //   : "";
 
       const rightColHtml = `
         <div class="split-col">
           <h3>Claimant &amp; Ownership Proof</h3>
-          ${rejectionBannerHtml}
           <dl class="detail-list">
             <div><dt>Claim Status</dt><dd>${statusBadgeHtml(claim.status)}</dd></div>
             <div><dt>Submitted</dt><dd class="tabular">${esc(formatHumanTimestamp(claim.created_at))}</dd></div>
@@ -633,6 +639,113 @@
     }
   }
 
+  function matchesUserSearch(user, query) {
+    if (!query) return true;
+    const haystack = `${user.full_name || ""} ${user.student_number || ""}`.toLowerCase();
+    return haystack.includes(query);
+  }
+
+  function isSuperAdmin() {
+    return state.admin?.role === "super_admin";
+  }
+
+  function renderPendingRegistrations() {
+    const container = $("#pending-regs-container");
+    const q = ($("#pending-reg-search")?.value || "").trim().toLowerCase();
+    const pending = state.pendingRegistrations.filter((u) => matchesUserSearch(u, q));
+
+    if (!pending.length) {
+      container.innerHTML = state.pendingRegistrations.length
+        ? `<div class="state-box"><h3>No matching pending registrations</h3><p>Try a different name or student number.</p></div>`
+        : `<div class="state-box"><h3>No pending registrations</h3><p>All student ID verification requests have been reviewed.</p></div>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Student</th>
+              <th>Student Number</th>
+              <th>Contact</th>
+              <th>Submitted</th>
+              <th class="col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pending.map((u) => `
+              <tr>
+                <td data-label="Student"><span class="cell-primary">${esc(u.full_name)}</span></td>
+                <td data-label="Student Number"><span class="code-text">${esc(u.student_number)}</span></td>
+                <td data-label="Contact">
+                  <span class="cell-primary">${esc(u.email || u.phone_number || "—")}</span>
+                  <span class="cell-secondary">Pref: ${esc(u.default_contact_pref)}</span>
+                </td>
+                <td data-label="Submitted" class="tabular">${esc(formatHumanTimestamp(u.created_at))}</td>
+                <td data-label="Actions" class="col-right">
+                  <div class="row-actions row-actions-end">
+                    <button class="btn btn-secondary btn-sm" type="button" data-inspect-user="${esc(u.user_id)}">Inspect ID</button>
+                    <button class="btn btn-success btn-sm" type="button" data-review-user="approve" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Approve</button>
+                    <button class="btn btn-danger btn-sm" type="button" data-review-user="reject" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Reject</button>
+                    ${isSuperAdmin() ? `<button class="btn btn-danger btn-sm" type="button" data-delete-user="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Delete</button>` : ""}
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderAllUsers() {
+    const container = $("#all-users-container");
+    const q = ($("#all-users-search")?.value || "").trim().toLowerCase();
+    const allUsers = state.allUsers.filter((u) => matchesUserSearch(u, q));
+
+    if (!allUsers.length) {
+      container.innerHTML = state.allUsers.length
+        ? `<div class="state-box"><h3>No matching student accounts</h3><p>Try a different name or student number.</p></div>`
+        : `<div class="state-box"><h3>No student accounts</h3></div>`;
+      return;
+    }
+
+    container.innerHTML = `
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Full Name</th>
+              <th>Student Number</th>
+              <th>Contact</th>
+              <th>Status</th>
+              <th class="col-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${allUsers.map((u) => `
+              <tr>
+                <td data-label="ID" class="tabular">#${esc(u.user_id)}</td>
+                <td data-label="Full Name"><span class="cell-primary">${esc(u.full_name)}</span></td>
+                <td data-label="Student Number"><span class="code-text">${esc(u.student_number)}</span></td>
+                <td data-label="Contact">
+                  <span class="cell-primary">${esc(u.email || u.phone_number || "—")}</span>
+                  <span class="cell-secondary">${esc(u.default_contact_pref)}</span>
+                </td>
+                <td data-label="Status">${statusBadgeHtml(u.registration_status)}</td>
+                <td data-label="Actions" class="col-right">
+                  <div class="row-actions row-actions-end">
+                    ${isSuperAdmin() ? `<button class="btn btn-danger btn-sm" type="button" data-delete-user="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Delete</button>` : `<span class="field-hint">Read only</span>`}
+                  </div>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
   async function loadUsersAndRegistrations() {
     const pendingEl = $("#pending-regs-container");
     const usersEl = $("#all-users-container");
@@ -645,82 +758,16 @@
         adminFetch("/users"),
       ]);
 
+      state.pendingRegistrations = Array.isArray(pending) ? pending : [];
+      state.allUsers = Array.isArray(allUsers) ? allUsers : [];
+
       const badge = $("#pending-reg-badge");
-      const count = Array.isArray(pending) ? pending.length : 0;
+      const count = state.pendingRegistrations.length;
       badge.textContent = String(count);
       badge.classList.toggle("hidden", count === 0);
 
-      if (!count) {
-        pendingEl.innerHTML = `<div class="state-box"><h3>No pending registrations</h3><p>All student ID verification requests have been reviewed.</p></div>`;
-      } else {
-        pendingEl.innerHTML = `
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Student Number</th>
-                  <th>Contact</th>
-                  <th>Submitted</th>
-                  <th class="col-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${pending.map((u) => `
-                  <tr>
-                    <td data-label="Student"><span class="cell-primary">${esc(u.full_name)}</span></td>
-                    <td data-label="Student Number"><span class="code-text">${esc(u.student_number)}</span></td>
-                    <td data-label="Contact">
-                      <span class="cell-primary">${esc(u.email || u.phone_number || "—")}</span>
-                      <span class="cell-secondary">Pref: ${esc(u.default_contact_pref)}</span>
-                    </td>
-                    <td data-label="Submitted" class="tabular">${esc(formatHumanTimestamp(u.created_at))}</td>
-                    <td data-label="Actions" class="col-right">
-                      <div class="row-actions row-actions-end">
-                        <button class="btn btn-secondary btn-sm" type="button" data-inspect-user="${esc(u.user_id)}">Inspect ID</button>
-                        <button class="btn btn-success btn-sm" type="button" data-review-user="approve" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Approve</button>
-                        <button class="btn btn-danger btn-sm" type="button" data-review-user="reject" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Reject</button>
-                      </div>
-                    </td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>`;
-      }
-
-      if (!Array.isArray(allUsers) || !allUsers.length) {
-        usersEl.innerHTML = `<div class="state-box"><h3>No student accounts</h3></div>`;
-      } else {
-        usersEl.innerHTML = `
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Full Name</th>
-                  <th>Student Number</th>
-                  <th>Contact</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${allUsers.map((u) => `
-                  <tr>
-                    <td data-label="ID" class="tabular">#${esc(u.user_id)}</td>
-                    <td data-label="Full Name"><span class="cell-primary">${esc(u.full_name)}</span></td>
-                    <td data-label="Student Number"><span class="code-text">${esc(u.student_number)}</span></td>
-                    <td data-label="Contact">
-                      <span class="cell-primary">${esc(u.email || u.phone_number || "—")}</span>
-                      <span class="cell-secondary">${esc(u.default_contact_pref)}</span>
-                    </td>
-                    <td data-label="Status">${statusBadgeHtml(u.registration_status)}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>`;
-      }
+      renderPendingRegistrations();
+      renderAllUsers();
     } catch (err) {
       pendingEl.innerHTML = `<div class="alert alert-error">${esc(err.message)}</div>`;
       usersEl.innerHTML = "";
@@ -762,6 +809,7 @@
 
       $("#admin-detail-foot").innerHTML = `
         <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
+        ${isSuperAdmin() ? `<button class="btn btn-danger" type="button" data-delete-user="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Delete Account</button>` : ""}
         ${u.registration_status === "pending"
           ? `<button class="btn btn-danger" type="button" data-review-user="reject" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Reject Registration</button>
              <button class="btn btn-success" type="button" data-review-user="approve" data-user-id="${esc(u.user_id)}" data-user-name="${esc(u.full_name)}">Approve Registration</button>`
@@ -786,6 +834,7 @@
                 <th>Name</th>
                 <th>Role</th>
                 <th>Created</th>
+                <th class="col-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -795,6 +844,13 @@
                   <td data-label="Name"><span class="cell-primary">${esc(a.name)}</span></td>
                   <td data-label="Role"><span class="category-tag">${esc(formatRole(a.role))}</span></td>
                   <td data-label="Created" class="tabular">${esc(formatHumanTimestamp(a.created_at))}</td>
+                  <td data-label="Actions" class="col-right">
+                    <div class="row-actions row-actions-end">
+                      ${String(a.admin_id) === String(state.admin?.admin_id)
+                        ? `<span class="field-hint">Current account</span>`
+                        : `<button class="btn btn-danger btn-sm" type="button" data-delete-admin="${esc(a.admin_id)}" data-admin-name="${esc(a.name)}">Delete</button>`}
+                    </div>
+                  </td>
                 </tr>
               `).join("")}
             </tbody>
@@ -805,9 +861,35 @@
     }
   }
 
+  function renderSettingsForm(settings) {
+    state.settingsSnapshot = {};
+    (Array.isArray(settings) ? settings : []).forEach((entry) => {
+      state.settingsSnapshot[entry.key] = entry;
+      const input = $(`[data-setting-key="${entry.key}"]`);
+      const hint = $(`[data-setting-source="${entry.key}"]`);
+      if (input) {
+        if (entry.is_secret) {
+          input.value = "";
+        } else {
+          input.value = entry.value || "";
+        }
+      }
+      if (hint) {
+        const sourceLabel = entry.source === "database"
+          ? "Saved in settings"
+          : entry.source === "environment"
+            ? "Using server environment"
+            : "Not configured";
+        const secretLabel = entry.is_secret && entry.is_set ? " A value is stored." : "";
+        hint.textContent = `${sourceLabel}.${secretLabel}`;
+      }
+    });
+  }
+
   async function loadSettings() {
     const summaryEl = $("#settings-status-summary");
     summaryEl.innerHTML = `<div class="skeleton-card"><div class="skeleton-line w-75"></div></div>`;
+    setAlert($("#settings-alert"), "");
 
     const badgeForHealth = (status) => {
       if (status === "running") return statusBadgeHtml("approved", "Running");
@@ -819,7 +901,13 @@
     };
 
     try {
-      const health = await adminFetch("/system-health");
+      const [settings, health] = await Promise.all([
+        adminFetch("/settings"),
+        adminFetch("/system-health"),
+      ]);
+
+      renderSettingsForm(settings);
+
       const cards = [
         health.email,
         health.sms,
@@ -1223,6 +1311,49 @@
       renderFilteredReports();
     });
 
+    $("#pending-reg-search").addEventListener("input", renderPendingRegistrations);
+    $("#all-users-search").addEventListener("input", renderAllUsers);
+
+    $("#integration-settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const btn = e.submitter || $("button[type=submit]", form);
+      const alertEl = $("#settings-alert");
+      setAlert(alertEl, "");
+
+      const payload = {};
+      $$("[data-setting-key]", form).forEach((input) => {
+        const key = input.dataset.settingKey;
+        const value = input.value.trim();
+        const entry = state.settingsSnapshot[key];
+        if (input.dataset.secret === "true") {
+          if (value !== "") payload[key] = value;
+        } else if (!entry || value !== (entry.value || "")) {
+          payload[key] = value;
+        }
+      });
+
+      if (!Object.keys(payload).length) {
+        setAlert(alertEl, "No changes to save.", "error");
+        return;
+      }
+
+      setButtonLoading(btn, true, "Saving…");
+      try {
+        const res = await adminFetch("/settings", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ settings: payload }),
+        });
+        showToast(res.message || "Integration settings saved.");
+        await loadSettings();
+      } catch (err) {
+        setAlert(alertEl, err.message, "error");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
     $("#add-admin-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const form = e.currentTarget;
@@ -1388,13 +1519,14 @@
         if (status === "rejected") {
           const res = await confirmAction({
             title: `Reject Claim ${code}?`,
-            message: "The student will be notified that their claim was not approved. Add a clear note below so they understand what was missing.",
+            message: "The student will be notified that their claim was not approved.",
             confirmText: "Reject Claim",
-            promptLabel: "Rejection Reason for Student (Optional)",
-            promptPlaceholder: "e.g. Color and serial number did not match the item held at the desk. Please visit OSS if you have additional proof.",
+            // Rejection reason note is disabled until the backend stores it.
+            // promptLabel: "Rejection Reason for Student (Optional)",
+            // promptPlaceholder: "e.g. Color and serial number did not match the item held at the desk. Please visit OSS if you have additional proof.",
           });
           if (!res || !res.confirmed) return;
-          if (res.value) payload.rejection_reason = res.value;
+          // if (res.value) payload.rejection_reason = res.value;
         } else if (status === "approved") {
           const ok = await confirmAction({
             title: `Approve Claim ${code}?`,
@@ -1512,6 +1644,53 @@
           showToast(err.message, { isError: true });
           setButtonLoading(reviewUserBtn, false);
         }
+        return;
+      }
+
+      const deleteUserBtn = e.target.closest("[data-delete-user]");
+      if (deleteUserBtn) {
+        const userId = deleteUserBtn.dataset.deleteUser;
+        const userName = deleteUserBtn.dataset.userName || `User #${userId}`;
+        const ok = await confirmAction({
+          title: `Delete student account for ${userName}?`,
+          message: "This permanently removes the account, its lost reports, claims, notifications, and stored images. This cannot be undone.",
+          confirmText: "Delete Account",
+        });
+        if (!ok) return;
+        setButtonLoading(deleteUserBtn, true, "Deleting…");
+        try {
+          const res = await adminFetch(`/users/${userId}`, { method: "DELETE" });
+          $("#admin-detail-modal").close();
+          showToast(res.message || "Student account deleted.");
+          if (state.activeTab === "users") loadUsersAndRegistrations();
+          if (state.activeTab === "dashboard") loadDashboard();
+        } catch (err) {
+          showToast(err.message, { isError: true });
+          setButtonLoading(deleteUserBtn, false);
+        }
+        return;
+      }
+
+      const deleteAdminBtn = e.target.closest("[data-delete-admin]");
+      if (deleteAdminBtn) {
+        const adminId = deleteAdminBtn.dataset.deleteAdmin;
+        const adminName = deleteAdminBtn.dataset.adminName || `Admin #${adminId}`;
+        const ok = await confirmAction({
+          title: `Delete staff account for ${adminName}?`,
+          message: "This permanently removes the administrator account. Records they reviewed stay intact but are no longer attributed to them.",
+          confirmText: "Delete Account",
+        });
+        if (!ok) return;
+        setButtonLoading(deleteAdminBtn, true, "Deleting…");
+        try {
+          const res = await adminFetch(`/admins/${adminId}`, { method: "DELETE" });
+          showToast(res.message || "Administrator account deleted.");
+          loadAdmins();
+        } catch (err) {
+          showToast(err.message, { isError: true });
+          setButtonLoading(deleteAdminBtn, false);
+        }
+        return;
       }
     });
   }
