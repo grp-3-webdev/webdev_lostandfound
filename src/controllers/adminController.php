@@ -375,16 +375,17 @@ class AdminController {
             return;
         }
 
-        if ($method === 'POST' && $path === '/api/admin/locations/add') {
-            echo json_encode($this->locationService->createLocation(RequestUtils::getRequestBody()));
-            return;
-        }
+        //Unused endpoints for adding and looking up locations, currently disabled to prevent unauthorized additions
+        //if ($method === 'POST' && $path === '/api/admin/locations/add') {
+        //    echo json_encode($this->locationService->createLocation(RequestUtils::getRequestBody()));
+        //    return;
+        //}
 
-        if ($method === 'GET' && str_starts_with($path, '/api/admin/locations/')) {
-            $id = (int) str_replace('/api/admin/locations/', '', $path);
-            echo json_encode($this->locationService->getLocationById($id));
-            return;
-        }
+        //if ($method === 'GET' && str_starts_with($path, '/api/admin/locations/')) {
+        //    $id = (int) str_replace('/api/admin/locations/', '', $path);
+        //    echo json_encode($this->locationService->getLocationById($id));
+        //    return;
+        //}
 
 
         //Debugging endpoints-------------------------------------
