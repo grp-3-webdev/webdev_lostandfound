@@ -423,17 +423,18 @@ class PublicController {
             return;
         }
 
-        if ($method === 'GET' && str_starts_with($path, '/api/public/categories/')) {
-            $authError = $this->requireStudent();
-            if ($authError) {
-                echo json_encode($authError);
-                return;
-            }
+        //Unused endpoint for looking up a single category, currently disabled
+        //if ($method === 'GET' && str_starts_with($path, '/api/public/categories/')) {
+        //    $authError = $this->requireStudent();
+        //    if ($authError) {
+        //        echo json_encode($authError);
+        //        return;
+        //    }
 
-            $id = (int) str_replace('/api/public/categories/', '', $path);
-            echo json_encode($this->categoryService->getCategoryById($id));
-            return;
-        }
+        //    $id = (int) str_replace('/api/public/categories/', '', $path);
+        //    echo json_encode($this->categoryService->getCategoryById($id));
+        //    return;
+        //}
 
         if ($method === 'GET' && $path === '/api/public/locations') {
             $authError = $this->requireStudent();

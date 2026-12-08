@@ -363,11 +363,12 @@ class AdminController {
             return;
         }
 
-        if ($method === 'GET' && str_starts_with($path, '/api/admin/categories/')) {
-            $id = (int) str_replace('/api/admin/categories/', '', $path);
-            echo json_encode($this->categoryService->getCategoryById($id));
-            return;
-        }
+        //Unused endpoint for looking up a single category, currently disabled
+        //if ($method === 'GET' && str_starts_with($path, '/api/admin/categories/')) {
+        //    $id = (int) str_replace('/api/admin/categories/', '', $path);
+        //    echo json_encode($this->categoryService->getCategoryById($id));
+        //    return;
+        //}
 
         // Location endpoints-------------------------------------
         if ($method === 'GET' && $path === '/api/admin/locations') {
