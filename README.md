@@ -8,10 +8,12 @@ This guide covers local setup. Deeper documentation is under `docs/dba_docs/`.
 
 - Git
 - PHP 8.0 or later
-- MariaDB
+- MariaDB or MySQL 8.0+
 - PHP extensions: `pdo_mysql`, `mysqli`, `curl`, `fileinfo`, and `session`
-- A MariaDB client such as DBeaver, MySQL Workbench, or the mysql CLI
+- A database client such as DBeaver, MySQL Workbench, or the mysql CLI
 - Python 3.12 and `uv` to run the semantic matching service
+
+All database steps in this guide work with both MariaDB and MySQL.
 
 TextBee and EmailJS are optional. They are only needed for SMS and email delivery. The application still stores in-app notifications and database-backed records without them.
 

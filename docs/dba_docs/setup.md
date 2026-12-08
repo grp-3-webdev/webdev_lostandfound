@@ -6,11 +6,13 @@ Follow the root [README](../../README.md) for the installation walkthrough; this
 
 - Git
 - PHP 8.0 or later
-- MariaDB/MySQL
+- MariaDB/MySQL 8.0+
 - PHP extensions: `pdo_mysql`, `curl`, `fileinfo`, and `session`
-- A MariaDB/MySQL client such as DBeaver, MySQL Workbench, or the mysql CLI
+- A database client such as DBeaver, MySQL Workbench, or the mysql CLI
 - A browser; Postman or another HTTP client is useful for API checks
 - Python 3.12 and `uv` only if you run the semantic matching service
+
+All database steps in this guide work with both MariaDB and MySQL.
 
 TextBee and EmailJS credentials are optional for local browsing and database-backed workflows. They are required for actual provider notifications.
 
