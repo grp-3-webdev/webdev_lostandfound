@@ -71,21 +71,27 @@ Use the same passwords entered in the role-creation SQL script. Do not use Maria
 
 TextBee and EmailJS settings are optional. You can leave provider credentials as placeholders in `.env`, or set them through the admin settings page after logging in. Database settings take precedence over `.env` values.
 
-The semantic matching service is required for potential-match detection. Create its environment and start it in a second terminal:
+The semantic matching service is required for potential-match detection.
 
+**First-time setup:**
 ~~~bash
 uv venv --python 3.12 semantic_service/.venv
 uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+~~~
+
+**Run both services (two terminals):**
+
+Terminal 1 — PHP server:
+~~~bash
+php -S 127.0.0.1:8000 -t public public/router.php
+~~~
+
+Terminal 2 — Semantic service:
+~~~bash
 semantic_service/.venv/bin/python semantic_service/main.py
 ~~~
 
-The PHP client uses this address by default:
-
-~~~ini
-SEMANTIC_SERVICE_URL=http://127.0.0.1:8100
-~~~
-
-The PHP client defaults to `http://127.0.0.1:8100`; set `SEMANTIC_SERVICE_URL` in `.env` only if the service runs elsewhere. If the service is unavailable, report creation, item creation, and matching updates fail with HTTP 503 instead of saving without matches. The service binds to `127.0.0.1:8100` by default, loads the model once, and does not need internet access after the first download.
+The semantic service binds to `http://127.0.0.1:8100` and exposes `GET /health`. The PHP client defaults to this address; set `SEMANTIC_SERVICE_URL` in `.env` only if the service runs elsewhere. If the service is unavailable, report creation, item creation, and matching updates fail with HTTP 503 instead of saving without matches.
 
 Never commit `.env`, provider keys, real passwords, uploaded personal data, or database dumps. Keep the `storage/` folder out of the web document root and make it writable by the PHP process.
 
@@ -103,17 +109,15 @@ Stop the server with Ctrl+C. The command binds to localhost and is suitable for 
 
 Student and admin sessions use the same PHP session storage, but the session keys are namespaced. A student login and an admin login can coexist. If a session behaves unexpectedly, clear the browser cookies for the host or use a private window.
 
-## Semantic service
-
-The service is in `semantic_service/` and uses `intfloat/multilingual-e5-small`:
-
-~~~bash
-semantic_service/.venv/bin/python semantic_service/main.py
-~~~
-
-It listens on `127.0.0.1:8100`, exposes `GET /health`, and scores pairs through `POST /score`. Keep it bound to localhost and run it under a process manager in deployment. Matching requires it: when it is unavailable, write operations that trigger matching return HTTP 503 rather than storing scores from a different algorithm. See `semantic_service/README.md` for the scoring weights and environment variables.
-
 ## Quick checks
+
+**Verify both services are healthy:**
+~~~bash
+# Portal health
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/
+# Semantic health
+curl -s http://127.0.0.1:8100/health
+~~~
 
 The catalog requires an approved student session, so this check should return HTTP 401:
 
@@ -122,6 +126,7 @@ curl -i http://127.0.0.1:8000/api/public/items
 ~~~
 
 Log in as an approved student, keep the session cookie, then check the catalog:
+
 
 ~~~bash
 curl -i -c /tmp/pupspot-student.cookies \

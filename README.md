@@ -136,21 +136,29 @@ See [TextBee](https://textbee.dev/) and [EmailJS](https://www.emailjs.com/) for 
 
 ### Semantic matching service
 
-Title and description matching uses `intfloat/multilingual-e5-small` through the local service in `semantic_service/`. It runs on CPU, downloads the model once, and then works offline.
+Title and description matching uses `intfloat/multilingual-e5-small` through the local service in `semantic_service/`. It runs on CPU, downloads the model once on first start, and then works offline.
 
+**First-time setup:**
 ```bash
 uv venv --python 3.12 semantic_service/.venv
 uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+```
+
+**Run both services (two terminals):**
+
+Terminal 1 — PHP server:
+```bash
+php -S 127.0.0.1:8000 -t public public/router.php
+```
+
+Terminal 2 — Semantic service:
+```bash
 semantic_service/.venv/bin/python semantic_service/main.py
 ```
 
-The PHP client uses this address by default:
+The semantic service binds to `http://127.0.0.1:8100` and exposes `GET /health`. The PHP client defaults to this address; set `SEMANTIC_SERVICE_URL` in `.env` only if the service runs elsewhere.
 
-```ini
-SEMANTIC_SERVICE_URL=http://127.0.0.1:8100
-```
-
-The client already defaults to this address, so set it in `.env` only if the service runs elsewhere. Matching requires the service: if it is stopped or returns an invalid response, write operations that trigger matching return HTTP 503 instead of storing a different algorithm's score. See `semantic_service/README.md` for the contract, scoring weights, and environment variables.
+Matching requires the service: if it is stopped or returns an invalid response, write operations that trigger matching return HTTP 503 instead of storing a different algorithm's score. See `semantic_service/README.md` for the contract, scoring weights, and environment variables.
 
 ## 5. Run the application locally
 
@@ -163,6 +171,23 @@ php -S 127.0.0.1:8000 -t public public/router.php
 Open `http://127.0.0.1:8000/` for the student and staff portal (`portal.html`). The router serves static files, sends `/api/*` to `public/index.php`, and returns the portal shell at `/`.
 
 The same server also serves the administrative API under `/api/admin/`. The entry point selects the controller and database role from the request path: `/api/public/` uses the restricted public role, and `/api/admin/` uses the admin role. Staff sign in through the same portal.
+
+**Quick verification (after both services are running):**
+```bash
+# Portal health
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/
+# Semantic health
+curl -s http://127.0.0.1:8100/health
+# Admin login (super_admin)
+curl -i -c /tmp/admin.cookies -X POST -H 'Content-Type: application/json' \
+  -d '{"name":"Super Administrator","password":"ChangeMe123!"}' \
+  http://127.0.0.1:8000/api/admin/auth/login
+# Student login (demo)
+curl -i -c /tmp/student.cookies -X POST -H 'Content-Type: application/json' \
+  -d '{"identifier":"DEMO-2024-001","password":"Demo123!"}' \
+  http://127.0.0.1:8000/api/public/auth/login
+```
+
 
 ## 6. Authentication and access model
 
