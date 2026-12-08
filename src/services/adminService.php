@@ -116,6 +116,11 @@ class AdminService {
         ];
     }
 
+    public function getAdminById(int $adminId): array {
+        $admin = $this->adminRepository->getById($adminId);
+        return RequestUtils::handleFindFailure($admin) ?? $admin;
+    }
+
     public function updateAdmin(int $adminId, array $data, int $actingAdminId, bool $allowRole = true): array {
         $admin = $this->adminRepository->getById($adminId);
         if (!$admin) {

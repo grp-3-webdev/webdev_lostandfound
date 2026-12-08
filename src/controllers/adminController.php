@@ -100,6 +100,16 @@ class AdminController {
             return;
         }
 
+        if ($method === 'GET' && preg_match('#^/api/admin/admins/([0-9]+)$#', $path, $adminRoute)) {
+            $roleError = SessionUtils::requireAdmin(['super_admin']);
+            if ($roleError) {
+                echo json_encode($roleError);
+                return;
+            }
+            echo json_encode($this->adminService->getAdminById((int) $adminRoute[1]));
+            return;
+        }
+
         if ($method === 'POST' && $path === '/api/admin/admins/add') {
             $roleError = SessionUtils::requireAdmin(['super_admin']);
             if ($roleError) {

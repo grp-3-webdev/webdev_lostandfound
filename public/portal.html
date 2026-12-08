@@ -1016,6 +1016,7 @@
                 <span class="field-hint" data-setting-source="emailjs_public_key"></span>
               </div>
             </div>
+            <br>
             <h2 class="panel-heading">TextBee</h2>
             <div class="form-grid">
               <div class="field">
@@ -1266,6 +1267,54 @@
     <div id="admin-detail-foot" class="modal-foot">
       <button class="btn btn-secondary" type="button" data-close-modal>Close</button>
     </div>
+  </dialog>
+
+  <!-- Modal: Edit Staff Account -->
+  <dialog id="edit-admin-modal" class="modal modal-sm" aria-labelledby="edit-admin-title">
+    <form id="edit-admin-form" class="modal-form" novalidate>
+      <div class="modal-head">
+        <div>
+          <h2 id="edit-admin-title">Edit Staff Account</h2>
+          <p>Update name, role, or password. Leave password blank to keep the current one.</p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal aria-label="Close dialog">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-close"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="edit-admin-id" name="admin_id">
+        <div class="form-grid">
+          <div class="field span-2">
+            <label for="edit-admin-name">Staff Name <span class="req-mark">*</span></label>
+            <input id="edit-admin-name" class="input" name="name" type="text" required>
+            <span id="err-edit-admin-name" class="field-error hidden"></span>
+          </div>
+          <div class="field span-2">
+            <label for="edit-admin-role">Role</label>
+            <select id="edit-admin-role" class="select" name="role">
+              <option value="admin">Administrator</option>
+              <option value="ac_reviewer">Account Reviewer</option>
+              <option value="super_admin">Super Admin</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label for="edit-admin-password">New Password (min 8 chars, leave blank to keep current)</label>
+            <div class="password-wrap">
+              <input id="edit-admin-password" class="input" name="password" type="password" minlength="8" autocomplete="new-password">
+              <button class="password-toggle" type="button" data-toggle-pass="edit-admin-password" aria-label="Show password" aria-pressed="false">
+                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-eye"/></svg>
+              </button>
+            </div>
+            <span id="err-edit-admin-password" class="field-error hidden"></span>
+          </div>
+        </div>
+        <div id="edit-admin-alert" class="alert hidden" role="status"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-secondary" type="button" data-close-modal>Cancel</button>
+        <button class="btn btn-primary" type="submit">Save Changes</button>
+      </div>
+    </form>
   </dialog>
 
   <!-- Modal: Shared Confirmation -->

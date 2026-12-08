@@ -847,8 +847,9 @@
                   <td data-label="Actions" class="col-right">
                     <div class="row-actions row-actions-end">
                       ${String(a.admin_id) === String(state.admin?.admin_id)
-                        ? `<span class="field-hint">Current account</span>`
-                        : `<button class="btn btn-danger btn-sm" type="button" data-delete-admin="${esc(a.admin_id)}" data-admin-name="${esc(a.name)}">Delete</button>`}
+                        ? `<button class="btn btn-secondary btn-sm" type="button" data-edit-admin="${esc(a.admin_id)}" data-admin-name="${esc(a.name)}">Edit</button>`
+                        : `<button class="btn btn-secondary btn-sm" type="button" data-edit-admin="${esc(a.admin_id)}" data-admin-name="${esc(a.name)}">Edit</button>
+                           <button class="btn btn-danger btn-sm" type="button" data-delete-admin="${esc(a.admin_id)}" data-admin-name="${esc(a.name)}">Delete</button>`}
                     </div>
                   </td>
                 </tr>
@@ -1391,6 +1392,47 @@
       }
     });
 
+    $("#edit-admin-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const form = e.currentTarget;
+      const btn = e.submitter || $("button[type=submit]", form);
+      const alertEl = $("#edit-admin-alert");
+      clearFormErrors(form);
+      setAlert(alertEl, "");
+
+      const adminId = $("#edit-admin-id").value;
+      const name = $("#edit-admin-name").value.trim();
+      const role = $("#edit-admin-role").value;
+      const password = $("#edit-admin-password").value;
+      let invalid = false;
+
+      if (!name) { setFieldError("edit-admin-name", "Enter a staff account name."); invalid = true; }
+      if (password && password.length < 8) { setFieldError("edit-admin-password", "Password must be at least 8 characters."); invalid = true; }
+      if (invalid) {
+        form.querySelector('[aria-invalid="true"]')?.focus();
+        return;
+      }
+
+      const payload = { name, role };
+      if (password) payload.password = password;
+
+      setButtonLoading(btn, true, "Saving…");
+      try {
+        const data = await adminFetch(`/admins/update/${adminId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        $("#edit-admin-modal").close();
+        showToast(data.message || "Staff account updated.");
+        loadAdmins();
+      } catch (err) {
+        setAlert(alertEl, err.message, "error");
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    });
+
     document.addEventListener("click", async (e) => {
       const kpiBtn = e.target.closest("[data-kpi-tab]");
       if (kpiBtn) {
@@ -1689,6 +1731,25 @@
         } catch (err) {
           showToast(err.message, { isError: true });
           setButtonLoading(deleteAdminBtn, false);
+        }
+        return;
+      }
+
+      const editAdminBtn = e.target.closest("[data-edit-admin]");
+      if (editAdminBtn) {
+        const adminId = editAdminBtn.dataset.editAdmin;
+        const adminName = editAdminBtn.dataset.adminName || `Admin #${adminId}`;
+        try {
+          const admin = await adminFetch(`/admins/${adminId}`);
+          $("#edit-admin-id").value = admin.admin_id;
+          $("#edit-admin-name").value = admin.name;
+          $("#edit-admin-role").value = admin.role;
+          $("#edit-admin-password").value = "";
+          clearFormErrors($("#edit-admin-form"));
+          setAlert($("#edit-admin-alert"), "");
+          $("#edit-admin-modal").showModal();
+        } catch (err) {
+          showToast(err.message, { isError: true });
         }
         return;
       }
