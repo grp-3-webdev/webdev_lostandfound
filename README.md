@@ -172,23 +172,6 @@ Open `http://127.0.0.1:8000/` for the student and staff portal (`portal.html`). 
 
 The same server also serves the administrative API under `/api/admin/`. The entry point selects the controller and database role from the request path: `/api/public/` uses the restricted public role, and `/api/admin/` uses the admin role. Staff sign in through the same portal.
 
-**Quick verification (after both services are running):**
-```bash
-# Portal health
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/
-# Semantic health
-curl -s http://127.0.0.1:8100/health
-# Admin login (super_admin)
-curl -i -c /tmp/admin.cookies -X POST -H 'Content-Type: application/json' \
-  -d '{"name":"Super Administrator","password":"ChangeMe123!"}' \
-  http://127.0.0.1:8000/api/admin/auth/login
-# Student login (demo)
-curl -i -c /tmp/student.cookies -X POST -H 'Content-Type: application/json' \
-  -d '{"identifier":"DEMO-2024-001","password":"Demo123!"}' \
-  http://127.0.0.1:8000/api/public/auth/login
-```
-
-
 ## 6. Authentication and access model
 
 - Students register with a name, student number, contact details, password, and exactly one student ID image. The account is created as `pending` and cannot log in until an administrator or account reviewer approves it. Login accepts an email address or student number.
