@@ -9,7 +9,8 @@ potential_matches.semantic_score.
 Run locally:
     semantic_service/.venv/bin/python semantic_service/main.py
 
-Endpoints:
+Endpointsemantic_service/.venv/bin/python semantic_service/main.py
+s:
     GET  /health -> {"status": "ok", "model": ..., "dimensions": 384}
     POST /score  -> {"score": <0-100>, "components": {...}}
 

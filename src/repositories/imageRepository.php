@@ -38,22 +38,49 @@ class ImageRepository {
 
     public function create(string $entityType, int $entityId, string $storageKey, string $mimeType): bool {
         $imageTable = $this->imageTables[$entityType];
-        $sql = "INSERT INTO {$imageTable['table']} ({$imageTable['foreign_key']}, storage_key, mime_type)
-            VALUES (:entityId, :storageKey, :mimeType)";
-
-        if (isset($imageTable['conflict_column'])) {
-            $sql .= " ON DUPLICATE KEY UPDATE storage_key = VALUES(storage_key),
-                mime_type = VALUES(mime_type),
-                created_at = CURRENT_TIMESTAMP";
-        }
-
-        $stmt = $this->connection->prepare($sql);
-
-        return $stmt->execute([
+        $params = [
             'entityId' => $entityId,
             'storageKey' => $storageKey,
             'mimeType' => $mimeType
-        ]);
+        ];
+
+        if (isset($imageTable['conflict_column'])) {
+            // MariaDB requires UPDATE privilege on every column in the INSERT
+            // list of an INSERT ... ON DUPLICATE KEY UPDATE, including the
+            // unique key. The public role only has column-level UPDATE on
+            // storage_key, mime_type, and created_at, so update first and
+            // insert only when no row exists.
+            $stmt = $this->connection->prepare(
+                "UPDATE {$imageTable['table']}
+                SET storage_key = :storageKey,
+                    mime_type = :mimeType,
+                    created_at = CURRENT_TIMESTAMP
+                WHERE {$imageTable['foreign_key']} = :entityId"
+            );
+            $stmt->execute($params);
+
+            if ($stmt->rowCount() > 0) {
+                return true;
+            }
+
+            $stmt = $this->connection->prepare(
+                "SELECT 1 FROM {$imageTable['table']}
+                WHERE {$imageTable['foreign_key']} = :entityId
+                LIMIT 1"
+            );
+            $stmt->execute(['entityId' => $entityId]);
+
+            if ($stmt->fetchColumn()) {
+                return true;
+            }
+        }
+
+        $sql = "INSERT INTO {$imageTable['table']} ({$imageTable['foreign_key']}, storage_key, mime_type)
+            VALUES (:entityId, :storageKey, :mimeType)";
+
+        $stmt = $this->connection->prepare($sql);
+
+        return $stmt->execute($params);
     }
 
     public function getForEntity(string $entityType, int $entityId): array {

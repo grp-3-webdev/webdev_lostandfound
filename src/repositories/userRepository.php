@@ -180,12 +180,38 @@ class UserRepository {
     }
 
     public function setStudentIdImage(int $userId, string $storageKey, string $mimeType): bool {
+        // The public role has no UPDATE grant on student_id_images.user_id,
+        // which INSERT ... ON DUPLICATE KEY UPDATE would require. Update the
+        // existing row first, then insert when the user has no image yet.
+        $stmt = $this->connection->prepare(
+            'UPDATE student_id_images
+            SET storage_key = :storageKey,
+                mime_type = :mimeType,
+                created_at = CURRENT_TIMESTAMP
+            WHERE user_id = :userId'
+        );
+        $stmt->execute([
+            'userId' => $userId,
+            'storageKey' => $storageKey,
+            'mimeType' => $mimeType
+        ]);
+
+        if ($stmt->rowCount() > 0) {
+            return true;
+        }
+
+        $stmt = $this->connection->prepare(
+            'SELECT 1 FROM student_id_images WHERE user_id = :userId LIMIT 1'
+        );
+        $stmt->execute(['userId' => $userId]);
+
+        if ($stmt->fetchColumn()) {
+            return true;
+        }
+
         $stmt = $this->connection->prepare(
             'INSERT INTO student_id_images (user_id, storage_key, mime_type)
-            VALUES (:userId, :storageKey, :mimeType)
-            ON DUPLICATE KEY UPDATE storage_key = VALUES(storage_key),
-                mime_type = VALUES(mime_type),
-                created_at = CURRENT_TIMESTAMP'
+            VALUES (:userId, :storageKey, :mimeType)'
         );
 
         return $stmt->execute([
