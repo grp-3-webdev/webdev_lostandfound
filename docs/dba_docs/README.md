@@ -25,7 +25,7 @@ This folder documents the current BTA-SPOT campus Lost and Found system, reviewe
 - Accounts: student passwords and administrator passwords use `password_hash()` and `password_verify()`. Sessions use PHP native sessions with namespaced student and admin keys. Protected public routes re-check that the account exists and is still `approved`.
 - Images: JPEG, PNG, and WebP uploads, at most 5 MB each and five per record. Student ID images, report images, claim images, and evidence images have private access rules. Student ID images are purged after registration review and after claim handling.
 - Dates: lost and found dates and times cannot be later than the current time in `Asia/Manila`. Phone numbers accept `09XXXXXXXXX` or `+639XXXXXXXXX` and are stored as entered.
-- Matching: `semantic_service/` scores pairs with `intfloat/multilingual-e5-small`; the PHP client requires it and returns HTTP 503 when it is unavailable.
+- Matching: Cloudflare Workers AI (`@cf/baai/bge-m3`) scores pairs; the PHP client requires it and returns HTTP 503 when it is unavailable.
 - Notifications: in-app notifications are stored in MariaDB. TextBee and EmailJS read database settings first and `.env` second.
 - Local deployment: one server on port 8000 serving `/api/public/` and `/api/admin/` from `public/index.php`.
 

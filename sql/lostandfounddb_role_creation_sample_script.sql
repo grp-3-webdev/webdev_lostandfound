@@ -1,5 +1,5 @@
 -- ============================================================
--- PUP-SPOT APPLICATION ROLES (SAMPLE) - MariaDB/MySQL
+-- BTA-SPOT APPLICATION ROLES (SAMPLE) - MariaDB/MySQL
 --
 -- Run this script as a MariaDB/MySQL administrator (root or user with GRANT OPTION).
 -- Replace both placeholder passwords before running it.

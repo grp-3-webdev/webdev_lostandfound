@@ -135,4 +135,4 @@ Student ID images are temporary review evidence. `AccountReviewService` purges t
 
 ## Matching data
 
-`PotentialMatchService` writes the score to `potential_matches.semantic_score`. The multilingual-e5-small service scores title, description, category, location, and date, and PHP stores a match only when the score is 60 or higher. Matching requires the service; if it is unavailable, the write returns HTTP 503 and no score is stored. See [architecture](architecture.md) for the score weights and semantic contract.
+`PotentialMatchService` writes the score to `potential_matches.semantic_score`. Cloudflare Workers AI (`@cf/baai/bge-m3`) scores title, description, category, location, and date, and PHP stores a match only when the score is 60 or higher. Matching requires the model; if it is unavailable, the write returns HTTP 503 and no score is stored. See [semantic matching](semantic-matching.md) for the model, request flow, scoring math, calibration, and operations.

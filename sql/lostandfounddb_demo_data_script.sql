@@ -1,5 +1,5 @@
 -- ============================================================
--- PUP-SPOT DEMONSTRATION DATA
+-- BTA-SPOT DEMONSTRATION DATA
 -- MariaDB/MySQL | lostandfounddb
 --
 -- Run this AFTER the database schema and necessary-data scripts.
@@ -229,7 +229,7 @@ SELECT c.claim_id, 2, 'Smooth black leather with a small scuff on the right corn
 FROM claims c WHERE c.claim_code = 'DEMO-CLM-001';
 
 INSERT INTO claim_evidence (claim_id, question_id, answer)
-SELECT c.claim_id, 3, 'Contains my PUP ID and two bank cards.'
+SELECT c.claim_id, 3, 'Contains my BTA ID and two bank cards.'
 FROM claims c WHERE c.claim_code = 'DEMO-CLM-001';
 
 INSERT INTO claim_evidence (claim_id, question_id, answer)

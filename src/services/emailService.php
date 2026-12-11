@@ -36,7 +36,7 @@ class EmailService {
             "template_params" => [
                 "body" => "Hi $name,\n\n" .
                     "Your lost report has been created successfully.\n" .
-                    "Please keep your report code, $reportCode, safe and your email notifications enabled. PUP-SPOT will notify you if a potential match is found for your reported item.\n\n",
+                    "Please keep your report code, $reportCode, safe and your email notifications enabled. BTA-SPOT will notify you if a potential match is found for your reported item.\n\n",
                 "email" => $email
             ]
         ];
@@ -84,7 +84,7 @@ class EmailService {
         $data = [
             "template_params" => [
                 "body" => "Hi $name,\n\n" .
-                    "Your claim has been approved! Please visit the office to claim your item. Use your claim reference code, $claimCode, to view your claim submission in PUP-SPOT, then take a screenshot and present it to the office for verification.\n\n",
+                    "Your claim has been approved! Please visit the office to claim your item. Use your claim reference code, $claimCode, to view your claim submission in BTA-SPOT, then take a screenshot and present it to the office for verification.\n\n",
                 "email" => $email
             ]
         ];
@@ -115,7 +115,7 @@ class EmailService {
         $data = [
             "template_params" => [
                 "body" => "Hi $name,\n\n" .
-                    "Your PUP-SPOT student account has been approved. You can now log in using your email address or student number and the password you registered with.\n\n",
+                    "Your BTA-SPOT student account has been approved. You can now log in using your email address or student number and the password you registered with.\n\n",
                 "email" => $email
             ]
         ];
@@ -130,7 +130,7 @@ class EmailService {
         $data = [
             "template_params" => [
                 "body" => "Hi $name,\n\n" .
-                    "Your PUP-SPOT student registration was not approved. You may register again with the same student number if you need to submit updated details.\n\n",
+                    "Your BTA-SPOT student registration was not approved. You may register again with the same student number if you need to submit updated details.\n\n",
                 "email" => $email
             ]
         ];
@@ -145,7 +145,7 @@ class EmailService {
         $data = [
             "template_params" => [
                 "body" => "Hi $name,\n\n" .
-                    "We received a request to reset the password for your PUP-SPOT student account.\n\n" .
+                    "We received a request to reset the password for your BTA-SPOT student account.\n\n" .
                     "Password reset code: $token\n" .
                     "This code expires in $ttlMinutes minutes and can be used only once.\n\n" .
                     "If you did not request a password reset, you can ignore this message. Your password will not change.\n\n",

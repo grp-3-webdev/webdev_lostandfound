@@ -1,5 +1,5 @@
 -- ============================================================
--- PUP-SPOT LOST & FOUND DATABASE SCHEMA
+-- BTA-SPOT LOST & FOUND DATABASE SCHEMA
 -- MariaDB/MySQL | grp05_lostandfounddb
 --
 -- Run this script first, then the necessary-data script.

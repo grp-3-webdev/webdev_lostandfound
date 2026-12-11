@@ -71,27 +71,17 @@ Use the same passwords entered in the role-creation SQL script. Do not use Maria
 
 TextBee and EmailJS settings are optional. You can leave provider credentials as placeholders in `.env`, or set them through the admin settings page after logging in. Database settings take precedence over `.env` values.
 
-The semantic matching service is required for potential-match detection.
+Potential-match scoring uses Cloudflare Workers AI `@cf/baai/bge-m3`. No local Python service is required. Create a free Cloudflare API token with the `Workers AI: Read` permission, then set:
 
-**First-time setup:**
-~~~bash
-uv venv --python 3.12 semantic_service/.venv
-uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+~~~ini
+CF_ACCOUNT_ID=your_cloudflare_account_id
+CF_API_TOKEN=your_cloudflare_api_token
+CF_EMBEDDING_MODEL="@cf/baai/bge-m3"
+SEMANTIC_COSINE_FLOOR=0.45
+SEMANTIC_COSINE_CEILING=0.85
 ~~~
 
-**Run both services (two terminals):**
-
-Terminal 1 — PHP server:
-~~~bash
-php -S 127.0.0.1:8000 -t public public/router.php
-~~~
-
-Terminal 2 — Semantic service:
-~~~bash
-semantic_service/.venv/bin/python semantic_service/main.py
-~~~
-
-The semantic service binds to `http://127.0.0.1:8100` and exposes `GET /health`. The PHP client defaults to this address; set `SEMANTIC_SERVICE_URL` in `.env` only if the service runs elsewhere. If the service is unavailable, report creation, item creation, and matching updates fail with HTTP 503 instead of saving without matches.
+If the credentials are missing or the request fails, report creation, item creation, and matching updates fail with HTTP 503 instead of saving without matches.
 
 Never commit `.env`, provider keys, real passwords, uploaded personal data, or database dumps. Keep the `storage/` folder out of the web document root and make it writable by the PHP process.
 
@@ -111,12 +101,15 @@ Student and admin sessions use the same PHP session storage, but the session key
 
 ## Quick checks
 
-**Verify both services are healthy:**
+**Verify the application is healthy:**
 ~~~bash
 # Portal health
 curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/
-# Semantic health
-curl -s http://127.0.0.1:8100/health
+# Semantic credentials (needs a valid token)
+curl -s "https://api.cloudflare.com/client/v4/accounts/$CF_ACCOUNT_ID/ai/run/@cf/baai/bge-m3" \
+  -H "Authorization: Bearer $CF_API_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"text":["health probe"]}'
 ~~~
 
 The catalog requires an approved student session, so this check should return HTTP 401:
@@ -129,14 +122,14 @@ Log in as an approved student, keep the session cookie, then check the catalog:
 
 
 ~~~bash
-curl -i -c /tmp/pupspot-student.cookies \
+curl -i -c /tmp/btaspot-student.cookies \
   -H 'Content-Type: application/json' \
   -d '{"identifier":"DEMO-2024-001","password":"Demo123!"}' \
   http://127.0.0.1:8000/api/public/auth/login
 
-curl -b /tmp/pupspot-student.cookies http://127.0.0.1:8000/api/public/items
-curl -b /tmp/pupspot-student.cookies http://127.0.0.1:8000/api/public/categories
-curl -b /tmp/pupspot-student.cookies http://127.0.0.1:8000/api/public/locations
+curl -b /tmp/btaspot-student.cookies http://127.0.0.1:8000/api/public/items
+curl -b /tmp/btaspot-student.cookies http://127.0.0.1:8000/api/public/categories
+curl -b /tmp/btaspot-student.cookies http://127.0.0.1:8000/api/public/locations
 ~~~
 
 Check the admin API before login, which should return HTTP 401:
@@ -148,12 +141,12 @@ curl -i http://127.0.0.1:8000/api/admin/dashboard
 Log in to the admin API and keep the session cookie:
 
 ~~~bash
-curl -i -c /tmp/pupspot-admin.cookies \
+curl -i -c /tmp/btaspot-admin.cookies \
   -H 'Content-Type: application/json' \
   -d '{"name":"Super Administrator","password":"ChangeMe123!"}' \
   http://127.0.0.1:8000/api/admin/auth/login
 
-curl -b /tmp/pupspot-admin.cookies \
+curl -b /tmp/btaspot-admin.cookies \
   http://127.0.0.1:8000/api/admin/dashboard
 ~~~
 
@@ -182,6 +175,6 @@ Students can request a single-use password reset code through their email or SMS
 | Image URL returns 404 | Check both the image row and the corresponding file under `storage/` |
 | Lost-report or claim image returns 404 | Confirm the signed-in student owns the report or claim |
 | Notifications fail | Verify TextBee or EmailJS settings from the admin page or `.env` |
-| Semantic score is not used | Start the service, check `GET /health`, and confirm `SEMANTIC_SERVICE_URL` |
+| Semantic score is not used | Check the Super Admin system health for Cloudflare Workers AI, and confirm `CF_ACCOUNT_ID` and `CF_API_TOKEN` |
 
 A successful page load or health response does not verify every workflow, notification delivery, or production security control.

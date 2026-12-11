@@ -11,9 +11,12 @@ require_once __DIR__ . '/../src/integrations/textbeeClient.php';
 require_once __DIR__ . '/../src/integrations/emailJSClient.php';
 require_once __DIR__ . '/../src/integrations/semanticMatchException.php';
 require_once __DIR__ . '/../src/integrations/semanticMatchClient.php';
+require_once __DIR__ . '/../src/integrations/cloudflareEmbeddingClient.php';
 
 require_once __DIR__ . '/../src/controllers/publicController.php';
 require_once __DIR__ . '/../src/controllers/adminController.php';
+
+require_once __DIR__ . '/../src/services/matchScorer.php';
 
 require_once __DIR__ . '/../src/services/itemService.php';
 require_once __DIR__ . '/../src/services/searchService.php';

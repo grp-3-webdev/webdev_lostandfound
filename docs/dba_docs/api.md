@@ -279,7 +279,7 @@ Changing item or report fields that participate in matching refreshes stored mat
 - Image uploads accept JPEG, PNG, and WebP, at most 5 MB per file. A record supports up to five images. Student registration and replacement require exactly one student ID image.
 - Image responses set the stored MIME type, content length, `X-Content-Type-Options: nosniff`, and cache headers. Student ID, lost-report, claim, and evidence images are private; item images are public.
 - In-app notifications are created for registration approval or rejection, report creation and cancellation, claim submission and review, and new potential matches. Registration approval and rejection also attempt email or SMS using the student's contact preference. Provider delivery requires TextBee or EmailJS configuration.
-- Semantic matching is required. The PHP client defaults to the local multilingual-e5-small service and checks `GET /health` before a matching pass. If the service is unreachable or returns invalid data, matching writes return HTTP 503 instead of using a rule-based score.
+- Semantic matching is required. The PHP client embeds text with Cloudflare Workers AI (`@cf/baai/bge-m3`) and verifies credentials before a matching pass. If the request fails, matching writes return HTTP 503 instead of using a rule-based score.
 
 ## Source files
 

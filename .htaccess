@@ -1,0 +1,23 @@
+Options -Indexes
+
+RewriteEngine On
+RewriteBase /
+
+# Block application internals and uploaded files from direct HTTP access.
+RewriteRule ^(?:\.env|\.git|src|storage|sql|docs|semantic_service)(?:/|$) - [F,L]
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+# Serve the public assets from the public/ folder.
+RewriteRule ^(assets|css|fonts|js)/(.*)$ public/$1/$2 [L]
+
+# Single API front controller.
+RewriteRule ^api(/.*)?$ public/index.php [L,QSA]
+
+# Portal at the site root.
+RewriteRule ^$ public/portal.html [L]
+
+# Allow the explicit portal URL too.
+RewriteRule ^portal\.html$ public/portal.html [L]

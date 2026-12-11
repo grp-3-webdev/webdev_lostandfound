@@ -1,5 +1,5 @@
 -- ============================================================
--- PUP-SPOT REQUIRED DATA
+-- BTA-SPOT REQUIRED DATA
 -- Run this script after the database schema script.
 -- ============================================================
 

@@ -1559,16 +1559,12 @@
         const payload = { status };
 
         if (status === "rejected") {
-          const res = await confirmAction({
+          const ok = await confirmAction({
             title: `Reject Claim ${code}?`,
             message: "The student will be notified that their claim was not approved.",
             confirmText: "Reject Claim",
-            // Rejection reason note is disabled until the backend stores it.
-            // promptLabel: "Rejection Reason for Student (Optional)",
-            // promptPlaceholder: "e.g. Color and serial number did not match the item held at the desk. Please visit OSS if you have additional proof.",
           });
-          if (!res || !res.confirmed) return;
-          // if (res.value) payload.rejection_reason = res.value;
+          if (!ok) return;
         } else if (status === "approved") {
           const ok = await confirmAction({
             title: `Approve Claim ${code}?`,

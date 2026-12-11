@@ -494,14 +494,23 @@ class AdminController {
     }
 
     private function getSemanticHealth(): array {
-        $client = new SemanticMatchClient($this->connection);
+        $client = new CloudflareEmbeddingClient($this->connection);
+
+        if (!$client->isEnabled()) {
+            return [
+                'name' => 'Semantic matching',
+                'status' => 'unavailable',
+                'summary' => 'Cloudflare Workers AI is not configured. Set CF_ACCOUNT_ID and CF_API_TOKEN.'
+            ];
+        }
+
         $health = $client->getHealth();
 
         if (!$health || ($health['status'] ?? null) !== 'ok') {
             return [
                 'name' => 'Semantic matching',
                 'status' => 'unavailable',
-                'summary' => 'Semantic matching service is offline. Writes that trigger matching will return 503.',
+                'summary' => 'Cloudflare Workers AI did not answer. Writes that trigger matching will return 503.'
             ];
         }
 
@@ -510,7 +519,7 @@ class AdminController {
             'status' => 'running',
             'model' => $health['model'] ?? null,
             'dimensions' => $health['dimensions'] ?? null,
-            'summary' => 'Semantic matching service is online.',
+            'summary' => 'Cloudflare Workers AI embeddings are online.'
         ];
     }
 

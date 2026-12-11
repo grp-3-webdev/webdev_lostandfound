@@ -134,31 +134,23 @@ See [TextBee](https://textbee.dev/) and [EmailJS](https://www.emailjs.com/) for 
 
 **Never commit `.env` or share real credentials publicly.** The repository's `.gitignore` excludes `.env`.
 
-### Semantic matching service
+### Semantic matching (Cloudflare Workers AI)
 
-Title and description matching uses `intfloat/multilingual-e5-small` through the local service in `semantic_service/`. It runs on CPU, downloads the model once on first start, and then works offline.
+Title and description similarity uses Cloudflare Workers AI `@cf/baai/bge-m3` embeddings over the REST API. No local model or extra process is needed. The PHP client embeds the report text plus every candidate's title and description in one batched request per matching pass, then computes the final score locally.
 
-**First-time setup:**
-```bash
-uv venv --python 3.12 semantic_service/.venv
-uv pip install --index-strategy unsafe-best-match --python semantic_service/.venv/bin/python -r semantic_service/requirements.txt
+Add these to `.env`:
+
+```ini
+CF_ACCOUNT_ID=your_cloudflare_account_id
+CF_API_TOKEN=your_cloudflare_api_token
+CF_EMBEDDING_MODEL="@cf/baai/bge-m3"
+SEMANTIC_COSINE_FLOOR=0.45
+SEMANTIC_COSINE_CEILING=0.85
 ```
 
-**Run both services (two terminals):**
+Create the token with the `Workers AI: Read` permission. The free plan includes 10,000 Neurons per day and does not require a card.
 
-Terminal 1 — PHP server:
-```bash
-php -S 127.0.0.1:8000 -t public public/router.php
-```
-
-Terminal 2 — Semantic service:
-```bash
-semantic_service/.venv/bin/python semantic_service/main.py
-```
-
-The semantic service binds to `http://127.0.0.1:8100` and exposes `GET /health`. The PHP client defaults to this address; set `SEMANTIC_SERVICE_URL` in `.env` only if the service runs elsewhere.
-
-Matching requires the service: if it is stopped or returns an invalid response, write operations that trigger matching return HTTP 503 instead of storing a different algorithm's score. See `semantic_service/README.md` for the contract, scoring weights, and environment variables.
+Matching requires the model: if the credentials are missing or Cloudflare rejects the request, write operations that trigger matching return HTTP 503 instead of storing a different algorithm's score. `semantic_service/` is kept as a legacy reference implementation and is no longer used by the application.
 
 ## 5. Run the application locally
 

@@ -38,7 +38,7 @@ Controllers -> Services -> Repositories -> MariaDB
 | `src/utils/` | Request parsing, session helpers, integration configuration, and response helpers |
 | `sql/` | Schema, required data, role grants, and demonstration data |
 | `storage/` | Uploaded image files grouped by image type |
-| `semantic_service/` | Python semantic matcher using `intfloat/multilingual-e5-small` |
+| `semantic_service/` | Legacy local Python matcher (not used; Cloudflare Workers AI handles embeddings) |
 | `docs/` | Design brief, ERD, and project documentation |
 
 ## Entry points and authentication
@@ -123,11 +123,11 @@ The matching flow compares an active lost report with eligible unclaimed items u
 - Location: 15%
 - Date: 10%
 
-Title and description are scored by `intfloat/multilingual-e5-small`; category and location are exact comparisons; date uses a proximity formula. Fields that are missing on either side are excluded and the remaining weights are normalized. Pairs scoring 60 or higher are stored. Item creation checks active reports; lost-report creation checks eligible items. Updating matching fields refreshes stored matches. Marking an item claimed or archiving it removes its matches; cancelling or resolving a report removes its matches.
+Title and description are scored with Cloudflare Workers AI `@cf/baai/bge-m3` embeddings; category and location are exact comparisons; date uses a proximity formula. Fields that are missing on either side are excluded and the remaining weights are normalized. Pairs scoring 60 or higher are stored. Item creation checks active reports; lost-report creation checks eligible items. Updating matching fields refreshes stored matches. Marking an item claimed or archiving it removes its matches; cancelling or resolving a report removes its matches.
 
 The matcher is a required local service. `src/integrations/semanticMatchClient.php` posts the report and item fields to `POST /score` and expects `{ "score": 0-100 }`. `semantic_service/main.py` loads `intfloat/multilingual-e5-small` once at startup, encodes text with the E5 `query:` and `passage:` prefixes, and combines the fields with the weights above. The client checks `GET /health` before each pass. If the service is unavailable, times out, or returns an invalid response, the write returns HTTP 503 and is rolled back; PHP never substitutes a different scoring algorithm. The model is downloaded once and then runs offline.
 
-`potential_matches.semantic_score` holds the final score from the semantic service.
+`potential_matches.semantic_score` holds the final score from the embedding-based pair comparison.
 
 ## Notifications and integration settings
 
@@ -144,7 +144,7 @@ TextBee and EmailJS clients read settings from the database first and fall back 
 - `emailjs_template_id`
 - `emailjs_public_key`
 
-API key values are masked in settings responses. The database setting takes precedence over the environment value. `SEMANTIC_SERVICE_URL` is read from `.env` only because it is not part of the editable settings set.
+API key values are masked in settings responses. The database setting takes precedence over the environment value. `CF_ACCOUNT_ID`, `CF_API_TOKEN`, and the cosine calibration values are read from `.env` only because they are not part of the editable settings set.
 
 ## Security boundaries and known limits
 
@@ -155,7 +155,7 @@ API key values are masked in settings responses. The database setting takes prec
 - The public database user is restricted but still needs read access to shared lookup and account tables. Application-level guards provide the per-record ownership checks.
 - Password reset is implemented with a single-use code delivered by EmailJS or TextBee. Existing PHP sessions are not revoked because there is no server-side session registry. The project does not implement CSRF tokens, request rate limiting, email verification, or multi-factor authentication.
 - Student ID images are sensitive. Keep `storage/` out of the web document root and back it up with the database.
-- The semantic service is required and adds a second local process. Keep it bound to `127.0.0.1`, run it under a process manager in deployment, and monitor `GET /health`; matching writes fail with HTTP 503 while it is unavailable.
+- Semantic scoring depends on Cloudflare Workers AI. If the token is missing, the daily free quota is exhausted, or Cloudflare is unreachable, matching writes fail with HTTP 503 instead of storing a different algorithm's score. Monitor it from the Super Admin system health panel.
 
 See [semantic matching](semantic-matching.md) for the model, request flow, scoring math, calibration, performance, and operations.
 

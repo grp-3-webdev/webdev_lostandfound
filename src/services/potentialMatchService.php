@@ -8,7 +8,7 @@ class PotentialMatchService {
     private EmailService $emailService;
     private ImageService $imageService;
     private NotificationService $notificationService;
-    private SemanticMatchClient $semanticMatchClient;
+    private CloudflareEmbeddingClient $semanticMatchClient;
 
     private const MATCH_THRESHOLD = 60;
 
@@ -20,7 +20,7 @@ class PotentialMatchService {
         $this->emailService = new EmailService($connection);
         $this->imageService = new ImageService($connection);
         $this->notificationService = new NotificationService($connection);
-        $this->semanticMatchClient = new SemanticMatchClient($connection);
+        $this->semanticMatchClient = new CloudflareEmbeddingClient($connection);
     }
 
     public function getAllPotentialMatches(): array {
@@ -126,9 +126,11 @@ class PotentialMatchService {
         }
 
         $candidates = count($items);
+        $vectors = $this->embedPairTexts($lostReport, $items);
         $qualifying = $this->scoreCandidates(
             $items,
-            fn (array $item): float => $this->scorePair($lostReport, $item)
+            $vectors,
+            fn (array $item, array $vectors): float => $this->scorePair($lostReport, $item, $vectors)
         );
 
         $matchesSaved = 0;
@@ -174,9 +176,11 @@ class PotentialMatchService {
         }
 
         $candidates = count($reports);
+        $vectors = $this->embedPairTexts($item, $reports);
         $qualifying = $this->scoreCandidates(
             $reports,
-            fn (array $report): float => $this->scorePair($report, $item)
+            $vectors,
+            fn (array $report, array $vectors): float => $this->scorePair($report, $item, $vectors)
         );
 
         $matchesSaved = 0;
@@ -216,11 +220,11 @@ class PotentialMatchService {
      *
      * @return array<int, array{candidate: array, score: float}>
      */
-    private function scoreCandidates(array $candidates, callable $score): array {
+    private function scoreCandidates(array $candidates, array $vectors, callable $score): array {
         $qualifying = [];
 
         foreach ($candidates as $candidate) {
-            $candidateScore = $score($candidate);
+            $candidateScore = $score($candidate, $vectors);
 
             if ($candidateScore >= self::MATCH_THRESHOLD) {
                 $qualifying[] = ['candidate' => $candidate, 'score' => $candidateScore];
@@ -228,6 +232,28 @@ class PotentialMatchService {
         }
 
         return $qualifying;
+    }
+
+    /**
+     * Embed the shared side and every candidate's title and description in one
+     * pass so scoring stays inside a single HTTP round trip.
+     */
+    private function embedPairTexts(array $subject, array $candidates): array {
+        if ($candidates === []) {
+            return [];
+        }
+
+        $texts = [
+            (string) ($subject['title'] ?? ''),
+            (string) ($subject['description'] ?? '')
+        ];
+
+        foreach ($candidates as $candidate) {
+            $texts[] = (string) ($candidate['title'] ?? '');
+            $texts[] = (string) ($candidate['description'] ?? '');
+        }
+
+        return $this->semanticMatchClient->embed($texts);
     }
 
     private function notifyPotentialMatch(array $lostReport, array $item): void {
@@ -270,7 +296,13 @@ class PotentialMatchService {
 
 
     // Private helper methods --------------------------------
-    private function scorePair(array $lostReport, array $item): float {
-        return $this->semanticMatchClient->score($lostReport, $item);
+    private function scorePair(array $lostReport, array $item, array $vectors): float {
+        return MatchScorer::score(
+            $lostReport,
+            $item,
+            $vectors,
+            $this->semanticMatchClient->cosineFloor(),
+            $this->semanticMatchClient->cosineCeiling()
+        );
     }
 }
