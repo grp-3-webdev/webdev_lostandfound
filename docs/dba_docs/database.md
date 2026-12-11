@@ -39,7 +39,7 @@ This schema is a fresh development rewrite. There is no migration script for the
 - `claims.status` is `pending`, `approved`, or `rejected` and defaults to `pending`. `reviewed_by` and `reviewed_at` are set when the claim leaves `pending`.
 - `claim_evidence.question_id` is limited to 1 through 6. The labels live in `ClaimEvidenceService`, not in a lookup table.
 - `claim_evidence` has `UNIQUE (claim_id, question_id)`, so a student can answer each question once per claim.
-- `potential_matches.semantic_score` is a `DECIMAL(5, 2)` from 0 to 100. It stores the score returned by the semantic matching service.
+- `potential_matches.semantic_score` is a `DECIMAL(5, 2)` from 0 to 100. It stores the score computed by `MatchScorer` from Cloudflare Workers AI embeddings.
 - `potential_matches` has `UNIQUE (report_id, item_id)`. Repeated matching updates the existing pair instead of adding a duplicate.
 - `student_id_images.user_id` is unique, so each student has one current ID image. Replacing it updates the existing row and removes the old file.
 - `settings.settings_key` is unique. Secret values are masked in settings API responses.

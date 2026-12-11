@@ -40,9 +40,11 @@ In-app notifications are created for account creation, lost-report creation and 
 
 The demo SQL script inserts sample potential matches directly with illustrative scores. These rows are not results calculated by the matching service.
 
-### Semantic matching service
+### Semantic matching
 
-`src/integrations/semanticMatchClient.php` checks `GET /health` and calls `POST /score`; it throws `SemanticMatchException` when the service is unavailable or returns invalid data, and the write returns HTTP 503. `semantic_service/main.py` loads `intfloat/multilingual-e5-small`, encodes with the E5 prefixes, and returns a 0-100 score plus diagnostic components.
+`CloudflareEmbeddingClient` requests `@cf/baai/bge-m3` embeddings from Cloudflare Workers AI over HTTPS, batching up to 50 texts per call. `MatchScorer` combines the returned 1024-dimension vectors with category, location, and date comparisons in PHP, applies the 60-point threshold, and stores qualifying pairs. Missing credentials, timeouts, or invalid responses throw `SemanticMatchException`; the write returns HTTP 503 and stores nothing.
+
+`semantic_service/` and `src/integrations/semanticMatchClient.php` are legacy: the local `intfloat/multilingual-e5-small` service and its `/score` client remain in the tree but are no longer called, and there is no provider switch to enable them.
 
 ### Image uploads
 
@@ -56,7 +58,7 @@ The demo SQL script inserts sample potential matches directly with illustrative 
 - Test session behavior on the single server with browser cookies and API clients.
 - Confirm filesystem permissions, backup and restore procedures, and cleanup behavior for image files.
 - Add CSRF protection, request rate limiting, email verification, and session hardening before any production use.
-- Implement and test the semantic matching service before describing it as complete.
+- Verify Cloudflare Workers AI semantic matching with a valid `CF_API_TOKEN`, including the batched embed call and the HTTP 503 path when credentials are missing.
 - Keep the SQL schema, API reference, frontend requests, and documentation synchronized as features change.
 
 This review is based on source inspection and PHP syntax checks, not a fresh full runtime test. It does not certify production readiness or course activity completion.

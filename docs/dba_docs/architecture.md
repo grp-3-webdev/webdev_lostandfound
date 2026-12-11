@@ -19,7 +19,8 @@ Controllers -> Services -> Repositories -> MariaDB
                     |             +-> image metadata
                     +-> ImageService -> storage/
                     +-> TextBee / EmailJS clients
-                    +-> SemanticMatchClient -> Python matching service
+                    +-> CloudflareEmbeddingClient -> Cloudflare Workers AI
+                    +-> MatchScorer -> weighted 0-100 score
 ~~~
 
 `public/index.php` is the only API entry point. It selects `PublicController` with the restricted public database connection for `/api/public/` paths and `AdminController` with the admin connection for `/api/admin/` paths. The controllers receive every request, call services, and return JSON or stream an image. Services hold business rules and coordinate repositories, file storage, notifications, and matching. Repositories contain prepared SQL and persistence logic.
@@ -84,7 +85,7 @@ Found items reference one category and one location. `items.logged_by` records t
 
 Student accounts carry `registration_status` (`pending`, `approved`, or `rejected`), plus `reviewed_by` and `reviewed_at`. Registration creates a `pending` row and no session. Approval or rejection records the reviewing administrator. A rejected student can resubmit the same student number, which reuses the row, clears the review metadata, and returns it to `pending`. Resubmission runs through the `resubmit_registration()` stored procedure, so the public user never receives direct `UPDATE` access to the review columns. `AccountReviewService` owns this workflow and commits the status change together with the in-app notification; email and SMS notices run after the commit and cannot roll it back.
 
-Potential matches are unique per report and item. `potential_matches.semantic_score` stores the score returned by the semantic matching service. Settings have unique keys. Notifications belong to a student and have an `unread` or `read` status. Password reset codes belong to a student, store only a unique SHA-256 hash, expire after 10 minutes, and are marked used when consumed.
+Potential matches are unique per report and item. `potential_matches.semantic_score` stores the score computed by `MatchScorer` from Cloudflare embeddings. Settings have unique keys. Notifications belong to a student and have an `unread` or `read` status. Password reset codes belong to a student, store only a unique SHA-256 hash, expire after 10 minutes, and are marked used when consumed.
 
 ## Image handling
 
@@ -113,7 +114,7 @@ Claim answers are stored in `claim_evidence`, one row per question. The question
 
 A claim must include at least one text answer or a photo. Photo proof uses question ID 6 and stores files through `claim_evidence_images`. Claim creation, evidence, images, and the claim row are written in one transaction.
 
-## Matching and the semantic service boundary
+## Matching and the embedding boundary
 
 The matching flow compares an active lost report with eligible unclaimed items using normalized weights:
 
@@ -125,7 +126,9 @@ The matching flow compares an active lost report with eligible unclaimed items u
 
 Title and description are scored with Cloudflare Workers AI `@cf/baai/bge-m3` embeddings; category and location are exact comparisons; date uses a proximity formula. Fields that are missing on either side are excluded and the remaining weights are normalized. Pairs scoring 60 or higher are stored. Item creation checks active reports; lost-report creation checks eligible items. Updating matching fields refreshes stored matches. Marking an item claimed or archiving it removes its matches; cancelling or resolving a report removes its matches.
 
-The matcher is a required local service. `src/integrations/semanticMatchClient.php` posts the report and item fields to `POST /score` and expects `{ "score": 0-100 }`. `semantic_service/main.py` loads `intfloat/multilingual-e5-small` once at startup, encodes text with the E5 `query:` and `passage:` prefixes, and combines the fields with the weights above. The client checks `GET /health` before each pass. If the service is unavailable, times out, or returns an invalid response, the write returns HTTP 503 and is rolled back; PHP never substitutes a different scoring algorithm. The model is downloaded once and then runs offline.
+Embeddings come from Cloudflare Workers AI. `CloudflareEmbeddingClient` sends report and item text to `@cf/baai/bge-m3` over HTTPS in batches of up to 50 strings and returns one 1024-dimension vector per text. `MatchScorer` then computes the weighted score in PHP from those vectors, so no Python runtime, model download, or local service is required on the host. If credentials are missing or the model call fails, the client throws `SemanticMatchException`, the write returns HTTP 503, and no partial match rows are stored; PHP never substitutes a different scoring algorithm.
+
+`semantic_service/` is a legacy local Python implementation. `src/integrations/semanticMatchClient.php` still references it, but neither is wired into matching and there is no configuration switch that selects it.
 
 `potential_matches.semantic_score` holds the final score from the embedding-based pair comparison.
 

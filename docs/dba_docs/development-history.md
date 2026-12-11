@@ -27,7 +27,7 @@ The public controller supports registration, login, logout, password reset by em
 
 The admin controller supports administrator login and roles, dashboard counts, administrator management, settings, student account and student ID viewing, item management and images, lost-report management and matches, claim review and evidence images, locations, categories, and SMS gateway diagnostics.
 
-The semantic matching service is required. `semantic_service/main.py` loads `intfloat/multilingual-e5-small`, scores report and item pairs over HTTP, and the PHP client returns HTTP 503 when the service is unavailable instead of falling back to a rule-based score.
+Semantic matching currently uses Cloudflare Workers AI `@cf/baai/bge-m3` embeddings with scoring applied in PHP. The local Python service (`semantic_service/main.py`, `intfloat/multilingual-e5-small` over HTTP) was the original design and remains in the tree as legacy code, but the application no longer calls it and there is no provider switch to enable it. Model failures return HTTP 503 rather than falling back to a rule-based score.
 
 ## Verification status and limits
 

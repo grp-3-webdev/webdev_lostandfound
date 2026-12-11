@@ -1,11 +1,13 @@
-# Semantic matching service
+# Semantic matching service (legacy)
+
+> **Not used by BTA-SPOT.** The application now gets embeddings from Cloudflare Workers AI (`@cf/baai/bge-m3`) through `CloudflareEmbeddingClient` and scores pairs in PHP with `MatchScorer`. Nothing in the app calls this service, and there is no configuration switch to select it. This folder is kept for reference and offline experimentation only.
 
 Local HTTP service that scores a lost report against a found item using
 [`intfloat/multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small).
-The PHP backend calls it through `src/integrations/semanticMatchClient.php` and
-stores the result in `potential_matches.semantic_score`.
+The legacy PHP client is `src/integrations/semanticMatchClient.php`; it is not
+loaded into the matching flow.
 
-For the full design, scoring math, failure behavior, and known limits, see
+For the current design, scoring math, failure behavior, and known limits, see
 [docs/dba_docs/semantic-matching.md](../docs/dba_docs/semantic-matching.md).
 
 The model is multilingual, covers Tagalog, and runs on CPU. It is downloaded
@@ -34,16 +36,16 @@ semantic_service/.venv/bin/python semantic_service/main.py
 
 By default it binds `127.0.0.1:8100`, loads the model once, and stays running.
 Expect about 1 GB of RAM for the loaded model and PyTorch runtime.
-The PHP client defaults to that address, so set this in `.env` only if the
-service runs elsewhere:
+This address is where the legacy PHP client would look if it were wired in
+again; the current app ignores it.
 
 ```ini
 SEMANTIC_SERVICE_URL=http://127.0.0.1:8100
 ```
 
-Matching requires the service. If it is stopped, times out, or returns an
-invalid response, the PHP client throws `SemanticMatchException` and the
-matching write returns HTTP 503 instead of using a rule-based score.
+The app does not require this service. Matching uses Cloudflare Workers AI;
+if the model call fails, the write returns HTTP 503 instead of using a
+rule-based score.
 
 ## Endpoints
 
@@ -89,8 +91,8 @@ Response:
 }
 ```
 
-`score` is the final 0-100 value used by the application. `components` is
-diagnostic only and is ignored by the PHP client.
+`score` is the final 0-100 value this legacy service returns. The current
+application does not consume it. `components` is diagnostic only.
 
 ## Scoring
 

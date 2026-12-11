@@ -136,3 +136,5 @@ Create the token under **My Profile → API Tokens → Create Custom Token**, wi
 ## Legacy implementation
 
 `semantic_service/` contains the earlier local Python implementation using `intfloat/multilingual-e5-small`. The application no longer calls it. It is kept for reference and for local experimentation; `SemanticMatchClient` remains in the tree but is not wired into matching.
+
+There is no `SEMANTIC_PROVIDER` setting or equivalent switch, so Cloudflare Workers AI is the only runtime path. Setting `SEMANTIC_SERVICE_URL` has no effect on matching; the app ignores it. Running `semantic_service/main.py` alongside the app does not change how scores are produced.

@@ -10,7 +10,7 @@ Follow the root [README](../../README.md) for the installation walkthrough; this
 - PHP extensions: `pdo_mysql`, `curl`, `fileinfo`, and `session`
 - A database client such as DBeaver, MySQL Workbench, or the mysql CLI
 - A browser; Postman or another HTTP client is useful for API checks
-- Python 3.12 and `uv` only if you run the semantic matching service
+- Optional: Python 3.12 and `uv` only if you want to run the legacy local matcher in `semantic_service/`; the app does not call it
 
 All database steps in this guide work with both MariaDB and MySQL.
 

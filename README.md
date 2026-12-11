@@ -11,7 +11,7 @@ This guide covers local setup. Deeper documentation is under `docs/dba_docs/`.
 - MariaDB or MySQL 8.0+
 - PHP extensions: `pdo_mysql`, `mysqli`, `curl`, `fileinfo`, and `session`
 - A database client such as DBeaver, MySQL Workbench, or the mysql CLI
-- Python 3.12 and `uv` to run the semantic matching service
+- Optional: Python 3.12 and `uv` only if you want to run the legacy local matcher in `semantic_service/` for experiments; the app does not use it
 
 All database steps in this guide work with both MariaDB and MySQL.
 
@@ -217,4 +217,4 @@ Admin authentication and role checks are required, and password reset uses singl
 | Student registration fails | Provide a unique student number, one valid ID image, and a contact method matching the preference |
 | Images fail to upload | Check PHP upload limits, the JPEG/PNG/WebP rule, the 5 MB limit, and `storage/` permissions |
 | Notifications are not sent | Check TextBee and EmailJS settings in the admin page or `.env` |
-| Semantic score is not used | Start the service and check `GET /health`; matching endpoints return HTTP 503 when the service is unreachable |
+| Semantic score is not used | Check Super Admin system health for the Cloudflare Worker AI probe, then confirm `CF_ACCOUNT_ID` and `CF_API_TOKEN`; matching endpoints return HTTP 503 when the model is unreachable |
