@@ -1,5 +1,7 @@
 <?php
 
+date_default_timezone_set('Asia/Manila');
+
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../src/db/db.php';

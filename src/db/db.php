@@ -17,6 +17,7 @@ class Connection
 
             $connect->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
             $connect->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $connect->exec("SET time_zone = '+08:00'");
 
             return $connect;
 
@@ -41,6 +42,7 @@ class Connection
 
             $connect->setAttribute(PDO::ATTR_EMULATE_PREPARES, false);
             $connect->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $connect->exec("SET time_zone = '+08:00'");
 
             return $connect;
 
